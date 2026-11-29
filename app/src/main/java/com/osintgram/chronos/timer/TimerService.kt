@@ -1,5 +1,6 @@
 package com.osintgram.chronos.timer
 
+import android.app.AlarmManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -41,12 +42,6 @@ class TimerService : Service() {
     override fun onCreate() {
         super.onCreate()
         createChannel()
-    }
-
-    override fun onDestroy() {
-        tickJob?.cancel()
-        cancelFinishAlarm()
-        super.onDestroy()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {

@@ -108,13 +108,14 @@ class BedtimeReceiver : BroadcastReceiver() {
         const val CHANNEL_BEDTIME = "chronos_bedtime"
         const val NOTIFICATION_ID = 4501
         const val KEY_DND_SET_BY_US = "dnd_set_by_us"
-        private const val PREFS = "chronos_bedtime"
-        private const val KEY_DND_BEFORE = "dnd_filter_before"
     }
 }
 
 /** Do Not Disturb control, which needs the notification-policy permission. */
 object BedtimeDnd {
+
+    private const val PREFS = "chronos_bedtime"
+    private const val KEY_DND_BEFORE = "dnd_filter_before"
 
     fun canControl(context: Context): Boolean {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return false

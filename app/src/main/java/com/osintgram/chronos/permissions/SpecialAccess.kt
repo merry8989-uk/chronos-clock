@@ -108,8 +108,18 @@ object SpecialAccess {
                 state = if (canUseFullScreenAlarm(context)) "Allowed" else "Not allowed",
                 granted = canUseFullScreenAlarm(context),
                 usedBy = "Alarms: shows the ring screen over the lock screen so it can be dismissed",
-                openSettings = { start(context, Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, packageUri(context))) },
+                openSettings = {
+                    start(
+                        context,
+                        Intent(
+                            Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
+                            packageUri(context),
+                        ),
+                    )
+                },
             )
+        } else {
+            null
         },
         // Part of the limit feature, so it is absent while that feature is off.
         if (com.osintgram.chronos.data.Settings.limitsEnabled.value) {
