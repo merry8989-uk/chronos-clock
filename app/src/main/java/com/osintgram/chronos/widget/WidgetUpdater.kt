@@ -6,11 +6,13 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.os.SystemClock
 import android.util.TypedValue
 import android.widget.RemoteViews
 import com.osintgram.chronos.MainActivity
 import com.osintgram.chronos.R
+import com.osintgram.chronos.diagnostics.DiagnosticsLogger
 import com.osintgram.chronos.data.Alarm
 import com.osintgram.chronos.data.AlarmStore
 import com.osintgram.chronos.data.HolidayStore
@@ -441,8 +443,23 @@ object WidgetUpdater {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val nextMinute = System.currentTimeMillis() / 60_000 * 60_000 + 60_000
+        // setRepeating is inexact since Android 4.4 and is deferred further in
+        // Doze, which is why a clock widget could sit a minute or two behind.
+        // Each tick arms the next one exactly, and falls back to a wake-up alarm
+        // when the user has not allowed exact alarms.
         runCatching {
-            manager.setRepeating(AlarmManager.RTC, nextMinute, 60_000L, pending)
+            val exact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+                manager.canScheduleExactAlarms()
+            if (exact) {
+                manager.setExact(AlarmManager.RTC_WAKEUP, nextMinute, pending)
+            } else {
+                manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, nextMinute, pending)
+            }
+        }.onFailure {
+            DiagnosticsLogger.log(
+                "WidgetUpdater",
+                "Could not arm the minute tick (${it.javaClass.simpleName}: ${it.message})",
+            )
         }
     }
 

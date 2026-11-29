@@ -102,6 +102,25 @@ object SpecialAccess {
             },
             openSettings = { start(context, Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) },
         ),
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            AccessItem(
+                title = "Full-screen alarm",
+                state = if (canUseFullScreenAlarm(context)) "Allowed" else "Not allowed",
+                granted = canUseFullScreenAlarm(context),
+                usedBy = "Alarms: shows the ring screen over the lock screen so it can be dismissed",
+                openSettings = {
+                    start(
+                        context,
+                        Intent(
+                            Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
+                            packageUri(context),
+                        ),
+                    )
+                },
+            )
+        } else {
+            null
+        },
         // Part of the limit feature, so it is absent while that feature is off.
         if (com.osintgram.chronos.data.Settings.limitsEnabled.value) {
             AccessItem(
@@ -227,6 +246,12 @@ object SpecialAccess {
      * can only show an overlay, which the user can dismiss. The service itself
      * does the reading, so the check lives with it.
      */
+    /** Android 14+ lets the user refuse the full-screen alarm screen. */
+    fun canUseFullScreenAlarm(context: Context): Boolean = runCatching {
+        val manager = context.getSystemService(android.app.NotificationManager::class.java)
+        manager?.canUseFullScreenIntent() ?: true
+    }.getOrDefault(true)
+
     fun limitGuardEnabled(context: Context): Boolean =
         com.osintgram.chronos.screentime.LimitGuardService.isEnabled(context)
 

@@ -420,6 +420,16 @@ Effort: **S** ≈ half a day, **M** ≈ 1–3 days, **L** ≈ a week or more.
 - [x] The code is **kept, not deleted**, behind `Settings.limitsEnabled` (default off). Every entry point checks it, so nothing of the feature can run while it is off, and it can be switched back on without being rebuilt
 - [x] A running watcher stops itself on its next tick when the flag is off, rather than waiting for a reboot
 
+## Fixed in 6.24.0 — the control audit
+
+- [x] **Alarm reliability:** the ringing service now holds a partial wake lock, so a phone that has been asleep for hours rings on time instead of minutes late
+- [x] **Android 14 full-screen alarm:** the app checks `canUseFullScreenIntent()`, logs it in words, and shows a Fix row in Special access — before, a refused full-screen alarm looked exactly like a broken alarm
+- [x] **Timer in deep sleep:** the end of a timer is an exact AlarmManager alarm now, not a coroutine `delay` that stops when the CPU sleeps; cancelled on pause, stop and reset
+- [x] **Widgets on time:** the minute tick is exact (with a wake-up fallback) and arms the next one, instead of `setRepeating` drifting in Doze
+- [x] **Reboot:** the widget tick and the task reminders are re-armed along with the alarms and the bedtime window
+- [x] **Bedtime DND** restores the filter the phone had before, instead of forcing "all" and undoing the user's own choice
+- [x] `docs/AUDIT.md` records every finding, fixed and open, with the file it lives in
+
 ## Next — alarms
 
 - [ ] **P1 M** Reliability check wizard: exact alarms, notifications, battery optimisation, DND — checked and explained in one screen

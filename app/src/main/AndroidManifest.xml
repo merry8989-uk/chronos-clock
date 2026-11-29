@@ -204,6 +204,15 @@
                 android:resource="@xml/limit_guard_service" />
         </service>
 
+        <!-- The timer's end, delivered by AlarmManager so it fires in deep sleep. -->
+        <receiver
+            android:name=".timer.TimerFinishReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.osintgram.chronos.timer.FINISHED" />
+            </intent-filter>
+        </receiver>
+
         <receiver
             android:name=".alarm.BootReceiver"
             android:exported="true">

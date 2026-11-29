@@ -114,25 +114,46 @@ class BedtimeReceiver : BroadcastReceiver() {
 /** Do Not Disturb control, which needs the notification-policy permission. */
 object BedtimeDnd {
 
+    private const val PREFS = "chronos_bedtime"
+    private const val KEY_DND_BEFORE = "dnd_filter_before"
+
     fun canControl(context: Context): Boolean {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return false
         return manager.isNotificationPolicyAccessGranted
     }
 
+    /**
+     * Turns Do Not Disturb on for the night, remembering what the phone was set
+     * to before.
+     *
+     * Forcing "all" back in the morning would quietly undo a person's own
+     * choice — someone who lives on priority-only would find their phone loud
+     * after the first bedtime — so the previous filter is stored and restored.
+     */
     fun enable(context: Context): Boolean {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return false
         if (!manager.isNotificationPolicyAccessGranted) return false
         return runCatching {
+            val before = manager.currentInterruptionFilter
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .edit()
+                .putInt(KEY_DND_BEFORE, before)
+                .apply()
             manager.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_PRIORITY)
+            DiagnosticsLogger.log("Bedtime", "DND on for the night (was filter $before)")
             true
         }.getOrDefault(false)
     }
 
+    /** Puts the phone back to the filter it had before the bedtime started. */
     fun disable(context: Context): Boolean {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return false
         if (!manager.isNotificationPolicyAccessGranted) return false
         return runCatching {
-            manager.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_ALL)
+            val before = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .getInt(KEY_DND_BEFORE, NotificationManager.INTERRUPTION_FILTER_ALL)
+            manager.setInterruptionFilter(before)
+            DiagnosticsLogger.log("Bedtime", "DND restored to filter $before")
             true
         }.getOrDefault(false)
     }
