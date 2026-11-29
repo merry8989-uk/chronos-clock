@@ -12,6 +12,7 @@ import android.util.TypedValue
 import android.widget.RemoteViews
 import com.osintgram.chronos.MainActivity
 import com.osintgram.chronos.R
+import com.osintgram.chronos.diagnostics.DiagnosticsLogger
 import com.osintgram.chronos.data.Alarm
 import com.osintgram.chronos.data.AlarmStore
 import com.osintgram.chronos.data.HolidayStore
