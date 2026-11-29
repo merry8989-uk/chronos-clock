@@ -43,20 +43,29 @@ class TimerService : Service() {
         createChannel()
     }
 
+    override fun onDestroy() {
+        tickJob?.cancel()
+        cancelFinishAlarm()
+        super.onDestroy()
+    }
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_STOP -> {
+                cancelFinishAlarm()
                 TimerEngine.reset(this)
                 stopSelf()
                 return START_NOT_STICKY
             }
             ACTION_PAUSE -> {
+                cancelFinishAlarm()
                 TimerEngine.pause(this)
                 return START_NOT_STICKY
             }
             ACTION_EXTEND -> {
                 val step = Settings.timerStepMinutes.value.coerceIn(1, 30)
                 TimerEngine.extend(step * 60_000L)
+                armFinishAlarm()
                 refreshNotification()
                 return START_STICKY
             }
@@ -70,8 +79,64 @@ class TimerService : Service() {
         return START_STICKY
     }
 
+    /**
+     * Arms an exact alarm for the moment the timer ends.
+     *
+     * The coroutine loop below is only a display: when the phone goes into deep
+     * sleep the CPU stops running it, so a 20-minute timer used to finish late —
+     * or not until the phone was picked up. The alarm is what actually ends the
+     * timer, and the loop just keeps the notification and bubble honest.
+     */
+    private fun armFinishAlarm() {
+        val state = TimerEngine.state.value
+        if (!state.running || state.remainingMs <= 0L) return
+        runCatching {
+            val manager = getSystemService(Context.ALARM_SERVICE) as AlarmManager
+            val trigger = System.currentTimeMillis() + state.remainingMs
+            val operation = PendingIntent.getBroadcast(
+                this,
+                FINISH_REQUEST,
+                Intent(this, TimerFinishReceiver::class.java)
+                    .setAction(TimerFinishReceiver.ACTION_TIMER_FINISHED),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+            val exact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || manager.canScheduleExactAlarms()
+            if (exact) {
+                manager.setAlarmClock(AlarmManager.AlarmClockInfo(trigger, null), operation)
+            } else {
+                manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, operation)
+                DiagnosticsLogger.log(
+                    "TimerService",
+                    "Exact alarms not allowed; the timer will end within a few minutes of its time",
+                )
+            }
+            DiagnosticsLogger.log("TimerService", "Finish alarm armed in ${state.remainingMs / 1000}s")
+        }.onFailure {
+            DiagnosticsLogger.log(
+                "TimerService",
+                "Could not arm the finish alarm (${it.javaClass.simpleName}: ${it.message})",
+            )
+        }
+    }
+
+    private fun cancelFinishAlarm() {
+        runCatching {
+            val manager = getSystemService(Context.ALARM_SERVICE) as AlarmManager
+            val operation = PendingIntent.getBroadcast(
+                this,
+                FINISH_REQUEST,
+                Intent(this, TimerFinishReceiver::class.java)
+                    .setAction(TimerFinishReceiver.ACTION_TIMER_FINISHED),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+            manager.cancel(operation)
+            operation.cancel()
+        }
+    }
+
     private fun startTicking() {
         tickJob?.cancel()
+        armFinishAlarm()
         tickJob = scope.launch {
             while (true) {
                 TimerEngine.tick()
@@ -93,6 +158,7 @@ class TimerService : Service() {
     }
 
     private fun onTimerFinished() {
+        cancelFinishAlarm()
         if (notifiedFinish) return
         notifiedFinish = true
         val state = TimerEngine.state.value
@@ -214,6 +280,8 @@ class TimerService : Service() {
     }
 
     companion object {
+        /** One request code: only one timer can run at a time. */
+        private const val FINISH_REQUEST = 7301
         const val CHANNEL_ID = "chronos_timer"
         const val ALERT_CHANNEL_ID = "chronos_timer_alerts"
         const val NOTIFICATION_ID = 4301

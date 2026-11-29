@@ -19,11 +19,15 @@ class BootReceiver : BroadcastReceiver() {
             Intent.ACTION_TIME_CHANGED,
             Intent.ACTION_TIMEZONE_CHANGED,
             -> {
-                DiagnosticsLogger.log("BootReceiver", "Re-arming alarms after ${intent.action}")
+                DiagnosticsLogger.log("BootReceiver", "Re-arming after ${intent.action}")
+                // AlarmManager forgets everything on a reboot: alarms, the
+                // bedtime window and the widget minute tick all have to be armed
+                // again, or the clock widgets sit frozen until they are touched.
                 AlarmScheduler.rescheduleAll(context)
-        com.osintgram.chronos.keepalive.KeepAliveService.sync(context)
-        DiagnosticsLogger.log("BootReceiver", "boot: background service synced to the setting")
                 com.osintgram.chronos.bedtime.BedtimeScheduler.reschedule(context)
+                com.osintgram.chronos.widget.WidgetUpdater.scheduleMinuteTicks(context)
+                com.osintgram.chronos.keepalive.KeepAliveService.sync(context)
+                com.osintgram.chronos.tasks.TaskReminders.rescheduleAll(context)
                 // Touch the store so a fresh install also seeds defaults.
                 AlarmStore.all()
             }

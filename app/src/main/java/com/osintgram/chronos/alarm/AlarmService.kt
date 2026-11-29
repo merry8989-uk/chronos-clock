@@ -14,6 +14,7 @@ import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Build
 import android.os.IBinder
+import android.os.PowerManager
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
@@ -42,6 +43,7 @@ class AlarmService : Service() {
     private var rampJob: Job? = null
     private var player: MediaPlayer? = null
     private var vibrator: Vibrator? = null
+    private var wakeLock: PowerManager.WakeLock? = null
 
     private var alarmId: Long = -1L
     private var snoozeCount: Int = 0
@@ -81,6 +83,7 @@ class AlarmService : Service() {
                     return START_NOT_STICKY
                 }
                 startForeground(NOTIFICATION_ID, buildNotification(alarm, snoozeCount))
+                warnIfFullScreenBlocked()
                 startRinging(alarm)
             }
         }
@@ -89,6 +92,12 @@ class AlarmService : Service() {
 
     private fun startRinging(alarm: Alarm) {
         DiagnosticsLogger.log("AlarmService", "Ringing alarm ${alarm.id} '${alarm.label}'")
+
+        // A foreground service is not a guarantee that the CPU stays awake, and
+        // an alarm that rings on a sleeping phone is the one thing that must
+        // never fail. The lock is held only while ringing, and it times out on
+        // its own if this service is ever killed without cleaning up.
+        acquireWakeLock()
 
         val uri: Uri = alarm.soundUri?.let(Uri::parse)
             ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
@@ -180,6 +189,7 @@ class AlarmService : Service() {
     }
 
     private fun stopRinging() {
+        releaseWakeLock()
         rampJob?.cancel()
         runCatching {
             player?.stop()
@@ -237,6 +247,58 @@ class AlarmService : Service() {
             .build()
     }
 
+    /**
+     * Holds the CPU awake while the alarm rings.
+     *
+     * The timeout is a safety net, not the mechanism: [stopRinging] releases the
+     * lock immediately. Without this, a phone that has been asleep for hours can
+     * delay the tone and the ring screen by minutes.
+     */
+    private fun acquireWakeLock() {
+        runCatching {
+            if (wakeLock?.isHeld == true) return
+            val power = getSystemService(Context.POWER_SERVICE) as PowerManager
+            wakeLock = power.newWakeLock(
+                PowerManager.PARTIAL_WAKE_LOCK,
+                "chronos:alarm-ringing",
+            ).apply {
+                setReferenceCounted(false)
+                acquire(WAKE_LOCK_TIMEOUT_MS)
+            }
+            DiagnosticsLogger.log("AlarmService", "Wake lock held for the ring")
+        }.onFailure {
+            DiagnosticsLogger.log(
+                "AlarmService",
+                "Could not hold a wake lock (${it.javaClass.simpleName}: ${it.message})",
+            )
+        }
+    }
+
+    /**
+     * Android 14 lets the user refuse the full-screen alarm screen, and the app
+     * is not told except through this check. Without it the alarm would ring
+     * with only a notification and no way to dismiss it from a locked screen,
+     * which looks exactly like "the alarm did not work".
+     */
+    private fun warnIfFullScreenBlocked() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return
+        val manager = getSystemService(NotificationManager::class.java) ?: return
+        if (!manager.canUseFullScreenIntent()) {
+            DiagnosticsLogger.log(
+                "AlarmService",
+                "Full-screen alarm is blocked by the system (Android 14+); the ring screen " +
+                    "will not appear over the lock screen until it is allowed in Settings",
+            )
+        }
+    }
+
+    private fun releaseWakeLock() {
+        runCatching {
+            if (wakeLock?.isHeld == true) wakeLock?.release()
+        }
+        wakeLock = null
+    }
+
     private fun createChannel() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val manager = getSystemService(NotificationManager::class.java)
@@ -265,6 +327,8 @@ class AlarmService : Service() {
     }
 
     companion object {
+        /** Long enough for any snooze chain; short enough that a killed service cannot leak it. */
+        private const val WAKE_LOCK_TIMEOUT_MS = 30 * 60 * 1000L
         const val CHANNEL_ID = "chronos_alarm_ringing"
         const val NOTIFICATION_ID = 4201
         const val ACTION_START = "com.osintgram.chronos.alarm.START"
