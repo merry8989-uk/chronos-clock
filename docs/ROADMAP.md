@@ -436,6 +436,14 @@ Effort: **S** ≈ half a day, **M** ≈ 1–3 days, **L** ≈ a week or more.
 - [x] **Appearance** (Settings) is not drawn, and its chip is gone from the section index. The theme, look, accent, 24-hour time, AMOLED, reduce motion and world-clock seconds all keep working — only the screen to change them is hidden
 - [x] Both are flags (`quickAddEnabled`, `appearanceEnabled`, default off) rather than deletions, so either can come back without being rebuilt
 
+## Changed in 6.26.0 — Health Connect gone, the phone tracks instead
+
+- [x] **No Health Connect connect option**: the card, its Connect button, its permission prompts, the background sync job and the activity Sync button are all hidden behind `Settings.healthConnectEnabled` (default off). Nothing of it runs, so it cannot ask for permissions either
+- [x] **The phone tracks on its own**: steps from the step sensor (already real), plus **distance and active energy derived from those steps** — with the method stated on screen and both labelled "estimated", because no phone measures them
+- [x] Stride is 0.415 of height when a height is known, 0.762 m otherwise; energy is 0.04 kcal per step at 70 kg, scaled by weight. A run reads short and the label says so
+- [x] The copy that pointed at Health Connect now says what actually happens: steps counted by this phone, water/sleep/weight entered by hand, nothing leaves the device
+- [x] Six tests pin the method: no steps means no estimate, stride from height, energy scaling, and the two formats
+
 ## Next — alarms
 
 - [ ] **P1 M** Reliability check wizard: exact alarms, notifications, battery optimisation, DND — checked and explained in one screen

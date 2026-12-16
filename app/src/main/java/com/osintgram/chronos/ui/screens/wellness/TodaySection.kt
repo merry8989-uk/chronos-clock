@@ -135,7 +135,9 @@ fun TodaySection(
     val waterGoal = Settings.waterGoalMl.value
     val sleepGoal = Settings.sleepGoalMinutes.value
     val sensorAvailable = remember(context) { StepCounter.isAvailable(context) }
-    val (healthState, healthActions) = rememberHealthConnect(enabled = Settings.healthConnectSync.value)
+    val (healthState, healthActions) = rememberHealthConnect(
+        enabled = Settings.healthConnectEnabled.value && Settings.healthConnectSync.value,
+    )
     val writeScope = rememberCoroutineScope()
     val streak = WellnessStore.streak()
     val listState = rememberLazyListState()
@@ -307,11 +309,11 @@ fun TodaySection(
                 EmptyState(
                     title = "Nothing logged yet today",
                     subtitle = if (com.osintgram.chronos.data.Settings.quickAddEnabled.value) {
-                        "Use Quick add above to log water, steps or sleep — or connect " +
-                            "Health Connect to have the phone fill this in for you."
+                        "Use Quick add above, or log water and sleep from their own sections. " +
+                            "Steps are counted by this phone as you walk."
                     } else {
-                        "Log water, steps or sleep from their own sections, or connect " +
-                            "Health Connect to have the phone fill this in for you."
+                        "Log water and sleep from their own sections. Steps are counted by " +
+                            "this phone as you walk."
                     },
                     modifier = Modifier
                         .fillMaxWidth()
@@ -343,10 +345,34 @@ fun TodaySection(
             // One short line up front; the long version waits behind More.
             ExpandableNote(
                 summary = "Steps, water and sleep stay on this device.",
-                detail = "Steps come from this phone's step counter and are counted from the " +
-                    "first reading of the day. Water and sleep are entered by hand or synced " +
-                    "from Health Connect. Nothing on this screen leaves the device.",
+                detail = "Steps come from this phone's own step sensor and are counted from " +
+                    "the first reading of the day; distance and energy are worked out from " +
+                    "them, so they are estimates. Water, sleep and weight are entered by hand. " +
+                    "Nothing on this screen leaves the device.",
             )
+        }
+
+        item {
+            // What the phone can work out for itself from the steps it counted.
+            // Both are labelled as estimates because that is what they are.
+            val heightCm = WellnessStore.heightCm()
+            val weightKg = WellnessStore.day().weightKg
+            val distance = com.osintgram.chronos.wellness.DerivedMetrics
+                .distanceMetres(shownSteps, heightCm)
+            val kcal = com.osintgram.chronos.wellness.DerivedMetrics
+                .activeKcal(shownSteps, weightKg)
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
+                EstimateTile(
+                    label = "distance, estimated",
+                    value = com.osintgram.chronos.wellness.DerivedMetrics.formatDistance(distance),
+                    modifier = Modifier.weight(1f),
+                )
+                EstimateTile(
+                    label = "active energy, estimated",
+                    value = com.osintgram.chronos.wellness.DerivedMetrics.formatKcal(kcal),
+                    modifier = Modifier.weight(1f),
+                )
+            }
         }
 
         item {
@@ -377,7 +403,11 @@ fun TodaySection(
         }
 
         item { WellnessLabel("HEALTH CONNECT") }
-        item { HealthConnectCard(state = healthState, actions = healthActions) }
+        // Health Connect is off in this build; the card, its connect button and
+        // its permission prompts all go with the flag.
+        if (Settings.healthConnectEnabled.value) {
+            item { HealthConnectCard(state = healthState, actions = healthActions) }
+        }
     }
 }
 
@@ -710,7 +740,7 @@ private fun HeartRateCard(day: DayLog) {
                 }
             }
             WellnessNote(
-                "Sensor only — nothing is written to Health Connect.",
+                "Counted by this phone's step sensor. Nothing leaves the device.",
             )
         }
     }
@@ -726,6 +756,27 @@ private fun timeLabel(millis: Long): String {
 }
 
 /** Health Connect: connect, sync, import history, or say plainly what is missing. */
+/**
+ * A number the phone worked out rather than measured, said so in its own label.
+ */
+@Composable
+private fun EstimateTile(label: String, value: String, modifier: Modifier = Modifier) {
+    Surface(
+        color = MaterialTheme.colorScheme.surface,
+        shape = RoundedCornerShape(Radii.md),
+        modifier = modifier,
+    ) {
+        Column(Modifier.padding(Spacing.md)) {
+            Text(value, style = ChronosType.title, color = MaterialTheme.colorScheme.onSurface)
+            Text(
+                text = label,
+                style = ChronosType.label,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
 @Composable
 private fun HealthConnectCard(state: HealthConnectState, actions: HealthConnectActions) {
     Surface(

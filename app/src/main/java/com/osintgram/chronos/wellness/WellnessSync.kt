@@ -89,7 +89,19 @@ object WellnessSync {
      * is skipped. Without this, a day's steps could only ever be counted from
      * the moment the app was opened.
      */
-    fun scheduleIfEnabled(context: Context) = schedule(context)
+    /**
+     * Schedules the Health Connect read, unless the integration is off.
+     *
+     * Off in this build: the job is cancelled instead of scheduled, so nothing
+     * runs in the background and nothing can ask for Health Connect permissions.
+     */
+    fun scheduleIfEnabled(context: Context) {
+        if (!com.osintgram.chronos.data.Settings.healthConnectEnabled.value) {
+            cancel(context)
+            return
+        }
+        schedule(context)
+    }
 }
 
 /**
@@ -103,6 +115,8 @@ class WellnessSyncWorker(
 ) : CoroutineWorker(appContext, params) {
 
     override suspend fun doWork(): Result {
+        // A stale queued job from an older build must not read anything.
+        if (!com.osintgram.chronos.data.Settings.healthConnectEnabled.value) return Result.success()
         val context = applicationContext
 
         // The step counter reports steps since boot, so a baseline recorded

@@ -122,7 +122,16 @@ fun ActivitySection() {
             }
         }
 
-        if (!granted) {
+        if (!com.osintgram.chronos.data.Settings.healthConnectEnabled.value) {
+            item {
+                WellnessNote(
+                    "Activity is tracked on this phone: steps come from the step sensor, and " +
+                        "the sessions you log yourself. Distance and energy on Today are worked " +
+                        "out from your steps, so they are estimates.",
+                )
+            }
+        }
+        if (com.osintgram.chronos.data.Settings.healthConnectEnabled.value && !granted) {
             item {
                 Surface(
                     color = MaterialTheme.colorScheme.surface,
@@ -178,51 +187,53 @@ fun ActivitySection() {
             items(sessions, key = { it.id }) { session -> ActivityRow(session) }
         }
 
-        item {
-            // The one action on this screen: a full-width, filled Sync button,
-            // because everything else here is read-only.
-            Button(
-                onClick = {
-                    Haptics.tick(context)
-                    scope.launch {
-                        busy = true
-                        val read = HealthConnectSource.readActivities(context)
-                        WellnessStore.mergeActivities(read)
-                        refresh++
-                        message = when {
-                            !granted -> "Connect Health Connect first"
-                            read.isEmpty() -> "Nothing new from Health Connect"
-                            else -> "${read.size} session(s) synced"
+        if (com.osintgram.chronos.data.Settings.healthConnectEnabled.value) {
+            item {
+                // The one action on this screen: a full-width, filled Sync button,
+                // because everything else here is read-only.
+                Button(
+                    onClick = {
+                        Haptics.tick(context)
+                        scope.launch {
+                            busy = true
+                            val read = HealthConnectSource.readActivities(context)
+                            WellnessStore.mergeActivities(read)
+                            refresh++
+                            message = when {
+                                !granted -> "Connect Health Connect first"
+                                read.isEmpty() -> "Nothing new from Health Connect"
+                                else -> "${read.size} session(s) synced"
+                            }
+                            busy = false
                         }
-                        busy = false
-                    }
-                },
-                enabled = !busy,
-                modifier = Modifier.fillMaxWidth(),
-                contentPadding = PaddingValues(horizontal = Spacing.lg, vertical = Spacing.md),
-            ) {
-                Icon(
-                    Icons.Filled.Sync,
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp),
-                )
-                Spacer(Modifier.width(Spacing.sm))
-                Text("Sync from Health Connect", style = ChronosType.label)
-            }
-            if (message.isNotBlank()) {
+                    },
+                    enabled = !busy,
+                    modifier = Modifier.fillMaxWidth(),
+                    contentPadding = PaddingValues(horizontal = Spacing.lg, vertical = Spacing.md),
+                ) {
+                    Icon(
+                        Icons.Filled.Sync,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Spacer(Modifier.width(Spacing.sm))
+                    Text("Sync from Health Connect", style = ChronosType.label)
+                }
+                if (message.isNotBlank()) {
+                    Spacer(Modifier.height(Spacing.xs))
+                    Text(
+                        text = message,
+                        style = ChronosType.label,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 Spacer(Modifier.height(Spacing.xs))
-                Text(
-                    text = message,
-                    style = ChronosType.label,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                WellnessNote(
+                    "These sessions are read from Health Connect and stored with the rest of your " +
+                        "wellness data, so the backup file carries them too. Chronos never writes a " +
+                        "session you did not record.",
                 )
             }
-            Spacer(Modifier.height(Spacing.xs))
-            WellnessNote(
-                "These sessions are read from Health Connect and stored with the rest of your " +
-                    "wellness data, so the backup file carries them too. Chronos never writes a " +
-                    "session you did not record.",
-            )
         }
     }
 }

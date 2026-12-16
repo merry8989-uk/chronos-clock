@@ -90,7 +90,15 @@ object Settings {
     val meditationMinutes = Setting("wellness_meditation_minutes", 10)
     val wellnessBell = Setting("wellness_bell", true)
     val wellnessBellTone = Setting("wellness_bell_tone", "classic_bell")
-    val healthConnectSync = Setting("wellness_health_connect", true)
+    /**
+     * Health Connect integration.
+     *
+     * Off in this build: the app tracks on the phone instead. The code is kept
+     * and every entry point checks this flag, so the card, the sync and the
+     * permission requests all disappear together.
+     */
+    val healthConnectEnabled = Setting("health_connect_enabled", false)
+    val healthConnectSync = Setting("wellness_health_connect", false)
 
     // ---- Screen time ------------------------------------------------------
     /**
@@ -197,6 +205,7 @@ object Settings {
         meditationMinutes.load(p.getInt(meditationMinutes.key, meditationMinutes.default))
         wellnessBell.load(p.getBoolean(wellnessBell.key, wellnessBell.default))
         wellnessBellTone.load(p.getString(wellnessBellTone.key, wellnessBellTone.default) ?: "classic_bell")
+        healthConnectEnabled.load(p.getBoolean(healthConnectEnabled.key, healthConnectEnabled.default))
         healthConnectSync.load(p.getBoolean(healthConnectSync.key, healthConnectSync.default))
         limitsEnabled.load(p.getBoolean(limitsEnabled.key, limitsEnabled.default))
         quickAddEnabled.load(p.getBoolean(quickAddEnabled.key, quickAddEnabled.default))
@@ -275,6 +284,7 @@ object Settings {
         meditationMinutes.resetToDefault()
         wellnessBell.resetToDefault()
         wellnessBellTone.resetToDefault()
+        healthConnectEnabled.resetToDefault()
         healthConnectSync.resetToDefault()
         limitsEnabled.resetToDefault()
         quickAddEnabled.resetToDefault()
@@ -337,6 +347,7 @@ object Settings {
         meditationMinutes.key to meditationMinutes.value,
         wellnessBell.key to wellnessBell.value,
         wellnessBellTone.key to wellnessBellTone.value,
+        healthConnectEnabled.key to healthConnectEnabled.value,
         healthConnectSync.key to healthConnectSync.value,
         limitsEnabled.key to limitsEnabled.value,
         quickAddEnabled.key to quickAddEnabled.value,
@@ -402,6 +413,7 @@ object Settings {
                 meditationMinutes.key -> text.toIntOrNull()?.let { meditationMinutes.set(it.coerceIn(1, 120)) }
                 wellnessBell.key -> asBool?.let { wellnessBell.set(it) }
                 wellnessBellTone.key -> wellnessBellTone.set(text)
+                healthConnectEnabled.key -> asBool?.let { healthConnectEnabled.set(it) }
                 healthConnectSync.key -> asBool?.let { healthConnectSync.set(it) }
                 limitsEnabled.key -> asBool?.let { limitsEnabled.set(it) }
                 quickAddEnabled.key -> asBool?.let { quickAddEnabled.set(it) }
