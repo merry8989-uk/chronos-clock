@@ -102,6 +102,22 @@ object Settings {
      * can run while it is off.
      */
     val limitsEnabled = Setting("limits_enabled", false)
+    /**
+     * The Quick add row on Wellness → Today.
+     *
+     * Off: the row is not drawn, and the water tile no longer pretends to scroll
+     * to it. Water, steps and sleep can still be logged from their own sections.
+     */
+    val quickAddEnabled = Setting("quick_add_enabled", false)
+    /**
+     * The Appearance section of Settings: theme, look, accent, 24-hour time,
+     * AMOLED, reduce motion and world-clock seconds.
+     *
+     * Off: the section and its index chip are not drawn, and the app keeps
+     * whatever was chosen before. The values still work — only the screen to
+     * change them is hidden.
+     */
+    val appearanceEnabled = Setting("appearance_enabled", false)
     val screenTimeLimiter = Setting("screen_time_limiter", false)
     /**
      * The hour the limits reset. A midnight reset hands a fresh allowance to
@@ -183,6 +199,8 @@ object Settings {
         wellnessBellTone.load(p.getString(wellnessBellTone.key, wellnessBellTone.default) ?: "classic_bell")
         healthConnectSync.load(p.getBoolean(healthConnectSync.key, healthConnectSync.default))
         limitsEnabled.load(p.getBoolean(limitsEnabled.key, limitsEnabled.default))
+        quickAddEnabled.load(p.getBoolean(quickAddEnabled.key, quickAddEnabled.default))
+        appearanceEnabled.load(p.getBoolean(appearanceEnabled.key, appearanceEnabled.default))
         screenTimeLimiter.load(p.getBoolean(screenTimeLimiter.key, screenTimeLimiter.default))
         dayStartHour.load(p.getInt(dayStartHour.key, dayStartHour.default))
         strictLimits.load(p.getBoolean(strictLimits.key, strictLimits.default))
@@ -259,6 +277,8 @@ object Settings {
         wellnessBellTone.resetToDefault()
         healthConnectSync.resetToDefault()
         limitsEnabled.resetToDefault()
+        quickAddEnabled.resetToDefault()
+        appearanceEnabled.resetToDefault()
         screenTimeLimiter.resetToDefault()
         dayStartHour.resetToDefault()
         strictLimits.resetToDefault()
@@ -319,6 +339,8 @@ object Settings {
         wellnessBellTone.key to wellnessBellTone.value,
         healthConnectSync.key to healthConnectSync.value,
         limitsEnabled.key to limitsEnabled.value,
+        quickAddEnabled.key to quickAddEnabled.value,
+        appearanceEnabled.key to appearanceEnabled.value,
         screenTimeLimiter.key to screenTimeLimiter.value,
         dayStartHour.key to dayStartHour.value,
         strictLimits.key to strictLimits.value,
@@ -382,6 +404,8 @@ object Settings {
                 wellnessBellTone.key -> wellnessBellTone.set(text)
                 healthConnectSync.key -> asBool?.let { healthConnectSync.set(it) }
                 limitsEnabled.key -> asBool?.let { limitsEnabled.set(it) }
+                quickAddEnabled.key -> asBool?.let { quickAddEnabled.set(it) }
+                appearanceEnabled.key -> asBool?.let { appearanceEnabled.set(it) }
                 screenTimeLimiter.key -> asBool?.let { screenTimeLimiter.set(it) }
                 dayStartHour.key -> asInt?.let { dayStartHour.set(it.coerceIn(0, 23)) }
                 strictLimits.key -> asBool?.let { strictLimits.set(it) }

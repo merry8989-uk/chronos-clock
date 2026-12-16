@@ -248,7 +248,12 @@ fun SettingsScreen(onBack: () -> Unit, scrollTo: String? = null) {
             takeIndex(SEC_INDEX)
             item {
                 SectionIndexRow(
-                    chips = SectionChips,
+                    // The Appearance chip only exists while its section does.
+                    chips = if (Settings.appearanceEnabled.value) {
+                        SectionChips
+                    } else {
+                        SectionChips.filterNot { it.second == SEC_APPEARANCE }
+                    },
                     onJump = { key ->
                         sectionStart[key]?.let { target ->
                             scope.launch { listState.animateScrollToItem(target) }
@@ -277,6 +282,9 @@ fun SettingsScreen(onBack: () -> Unit, scrollTo: String? = null) {
             }
 
             // ---- Appearance ---------------------------------------------------
+            // Appearance is hidden in this build (Settings.appearanceEnabled).
+            // The values it sets still apply; only this screen is gone.
+            if (Settings.appearanceEnabled.value) {
             takeIndex(SEC_APPEARANCE)
             item { SectionHeading("Appearance") }
             item {
@@ -603,6 +611,8 @@ fun SettingsScreen(onBack: () -> Unit, scrollTo: String? = null) {
             // The limit feature is off in this build, so none of its settings are
             // shown: a switch for something that cannot run is worse than no switch.
             if (Settings.limitsEnabled.value) {
+            }
+
             takeIndex(SEC_SCREEN_TIME)
             item { SectionHeading("Screen time") }
             item {

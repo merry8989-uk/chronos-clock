@@ -174,7 +174,17 @@ fun TodaySection(
                 sleepGoal = sleepGoal,
                 heartBpm = day.heartRateBpm,
                 onSteps = onOpenActivity,
-                onWater = { writeScope.launch { listState.animateScrollToItem(QUICK_ADD_INDEX) } },
+                // With the Quick add row hidden there is nothing to scroll to,
+                // so the water tile goes back to the top instead of jumping to a
+                // card that is not there.
+                onWater = {
+                    val target = if (com.osintgram.chronos.data.Settings.quickAddEnabled.value) {
+                        QUICK_ADD_INDEX
+                    } else {
+                        0
+                    }
+                    writeScope.launch { listState.animateScrollToItem(target) }
+                },
                 onSleep = onOpenSleep,
                 onHeart = onOpenBody,
             )
@@ -251,7 +261,7 @@ fun TodaySection(
             }
         }
 
-        item {
+        if (com.osintgram.chronos.data.Settings.quickAddEnabled.value) item {
             // One place for every correction on this screen — water, steps and
             // sleep, each in both directions — with the handlers the cards used
             // to own, so no number needs hunting for its own minus button. This
@@ -296,8 +306,13 @@ fun TodaySection(
             item {
                 EmptyState(
                     title = "Nothing logged yet today",
-                    subtitle = "Use Quick add above to log water, steps or sleep — or connect " +
-                        "Health Connect to have the phone fill this in for you.",
+                    subtitle = if (com.osintgram.chronos.data.Settings.quickAddEnabled.value) {
+                        "Use Quick add above to log water, steps or sleep — or connect " +
+                            "Health Connect to have the phone fill this in for you."
+                    } else {
+                        "Log water, steps or sleep from their own sections, or connect " +
+                            "Health Connect to have the phone fill this in for you."
+                    },
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(vertical = Spacing.lg),

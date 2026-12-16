@@ -430,6 +430,12 @@ Effort: **S** ≈ half a day, **M** ≈ 1–3 days, **L** ≈ a week or more.
 - [x] **Bedtime DND** restores the filter the phone had before, instead of forcing "all" and undoing the user's own choice
 - [x] `docs/AUDIT.md` records every finding, fixed and open, with the file it lives in
 
+## Changed in 6.25.0 — Quick add and Appearance hidden
+
+- [x] **Quick add** (Wellness → Today) is not drawn. The water tile no longer scrolls to a row that is not there, and the empty state stops telling people to use it. Water, steps and sleep are still logged from their own sections
+- [x] **Appearance** (Settings) is not drawn, and its chip is gone from the section index. The theme, look, accent, 24-hour time, AMOLED, reduce motion and world-clock seconds all keep working — only the screen to change them is hidden
+- [x] Both are flags (`quickAddEnabled`, `appearanceEnabled`, default off) rather than deletions, so either can come back without being rebuilt
+
 ## Next — alarms
 
 - [ ] **P1 M** Reliability check wizard: exact alarms, notifications, battery optimisation, DND — checked and explained in one screen

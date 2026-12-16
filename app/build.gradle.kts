@@ -12,8 +12,8 @@ android {
         applicationId = "com.osintgram.chronos"
         minSdk = 26
         targetSdk = 35
-        versionCode = 50
-        versionName = "6.24.0"
+        versionCode = 51
+        versionName = "6.25.0"
     }
 
     // Release signing is read from environment variables so no key material
