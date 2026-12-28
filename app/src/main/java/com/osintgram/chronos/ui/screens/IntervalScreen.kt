@@ -65,7 +65,7 @@ private val INTERVAL_CHOICES = listOf(15, 30, 45, 60, 90)
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun IntervalScreen(onBack: () -> Unit) {
+fun IntervalScreen(onBack: () -> Unit, embedded: Boolean = false) {
     val context = LocalContext.current
     var config by remember { mutableStateOf(IntervalStore.load(context)) }
     var labelDraft by remember { mutableStateOf(config.label) }
@@ -88,22 +88,9 @@ fun IntervalScreen(onBack: () -> Unit) {
         IntervalLogic.clock(zoned.hour, zoned.minute)
     }
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        topBar = {
-            TopAppBar(
-                title = { Text("Interval reminder") },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                ),
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.Filled.ArrowBack, contentDescription = "Back")
-                    }
-                },
-            )
-        },
-    ) { padding ->
+    // Inside the Focus tab the screen is one section of a segmented pill, so it
+    // draws no Scaffold and no top bar of its own.
+    val content: @Composable (PaddingValues) -> Unit = { padding ->
         LazyColumn(
             modifier = Modifier.padding(padding),
             contentPadding = PaddingValues(
@@ -376,5 +363,26 @@ fun IntervalScreen(onBack: () -> Unit) {
                 )
             }
         }
+    }
+
+    if (embedded) {
+        content(PaddingValues(top = Spacing.sm))
+    } else {
+        Scaffold(
+            containerColor = MaterialTheme.colorScheme.background,
+            topBar = {
+                TopAppBar(
+                    title = { Text("Interval reminder") },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.background,
+                    ),
+                    navigationIcon = {
+                        IconButton(onClick = onBack) {
+                            Icon(Icons.Filled.ArrowBack, contentDescription = "Back")
+                        }
+                    },
+                )
+            },
+        ) { padding -> content(padding) }
     }
 }

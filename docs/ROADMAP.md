@@ -477,6 +477,15 @@ Effort: **S** ≈ half a day, **M** ≈ 1–3 days, **L** ≈ a week or more.
 - [x] The theme control is out of the hidden Appearance section, so there is never a second copy of the same switch
 - [x] The rest of Appearance (look, accent, 24-hour time, AMOLED, reduce motion) stays behind its flag, as before
 
+## Shipped in 6.31.0 — the redesign
+
+- [x] **Four tabs**: **Alarm · Clock · Focus · Life**. The world clock and the stopwatch are no longer tabs of their own; the Focus tab holds the timer, the interval reminder and the stopwatch behind one segmented pill (the pill only appears when more than one of them is switched on)
+- [x] **Clock tab**: the world clock plus a one-tap **Nightstand clock** button (the full-screen AMOLED desk clock)
+- [x] **Amber look**: true AMOLED black background, `#141416` cards, one soft amber accent (`#F59E0B`), `#E4E4E7` text and `#A1A1AA` muted text — the new default preset; the White / Dark / Auto switch still decides light or dark
+- [x] **Tabular digits** (`tnum`) on every clock, timer and stopwatch number so a ticking clock never shifts its own layout
+- [x] **Life summary strip**: open tasks, water and steps in one line above the area pills — only the areas that are switched on
+- [x] Feature switches still decide what exists: Clock tab only with World clock, Life only with a Life area; Alarm and Focus are always there
+
 ## Next — alarms
 
 - [ ] **P1 M** Reliability check wizard: exact alarms, notifications, battery optimisation, DND — checked and explained in one screen

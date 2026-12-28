@@ -18,6 +18,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.osintgram.chronos.ui.theme.ChronosType
+import com.osintgram.chronos.ui.theme.Radii
 import com.osintgram.chronos.ui.components.Pill
 import com.osintgram.chronos.ui.screens.life.TasksSection
 import com.osintgram.chronos.ui.screens.screentime.ScreenTimeScreen
@@ -26,6 +31,56 @@ import com.osintgram.chronos.ui.theme.Motion
 import com.osintgram.chronos.ui.theme.Spacing
 import com.osintgram.chronos.data.Feature
 import com.osintgram.chronos.data.FeatureFlags
+
+/**
+ * One line of today: open tasks, water and the step count — each only when its
+ * area is switched on. A zero is a real number here, so it is shown as 0.
+ */
+@Composable
+private fun LifeSummaryStrip(areas: List<Area>) {
+    val tasks = if (Area.Tasks in areas) {
+        com.osintgram.chronos.tasks.TaskStore.allTasks().count { !it.done }
+    } else {
+        null
+    }
+    val day = if (Area.Wellness in areas) {
+        com.osintgram.chronos.wellness.WellnessStore.day()
+    } else {
+        null
+    }
+    if (tasks == null && day == null) return
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = Spacing.md, vertical = Spacing.xs),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+    ) {
+        tasks?.let { count ->
+            SummaryChip(text = "$count open", modifier = Modifier.weight(1f))
+        }
+        day?.let { log ->
+            SummaryChip(text = "${log.waterMl} ml water", modifier = Modifier.weight(1f))
+            SummaryChip(text = "${log.steps} steps", modifier = Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun SummaryChip(text: String, modifier: Modifier = Modifier) {
+    androidx.compose.material3.Surface(
+        color = MaterialTheme.colorScheme.surface,
+        shape = RoundedCornerShape(Radii.md),
+        modifier = modifier,
+    ) {
+        Text(
+            text = text,
+            style = ChronosType.label,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            modifier = Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xs),
+        )
+    }
+}
 
 /** Whether one of the Life areas is switched on. */
 private fun enabled(area: Area): Boolean = when (area) {
@@ -48,6 +103,10 @@ fun LifeScreen() {
     val context = LocalContext.current
 
     Column(modifier = Modifier.fillMaxSize()) {
+        // The summary strip: what each area has today, in one line, so the hub
+        // says something before any area is opened. Only areas that are on.
+        LifeSummaryStrip(areas)
+
         // The area switcher is the same Pill control as the Wellness section bar,
         // so the two bars read as one app rather than two. The selected entry is
         // the filled one and the only one set in SemiBold, so the choice survives

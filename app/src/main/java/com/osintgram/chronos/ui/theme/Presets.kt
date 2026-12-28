@@ -38,6 +38,14 @@ data class ChronosPreset(
 const val MATERIAL_YOU_ID = "material_you"
 
 val ChronosPresets: List<ChronosPreset> = listOf(
+    // The redesign's look: true AMOLED black, one soft amber accent, calm text.
+    ChronosPreset(
+        id = "amber", name = "Amber", character = "AMOLED black, one amber accent",
+        accent = Color(0xFFF59E0B),
+        darkBackground = Color.Black, darkSurface = Color(0xFF141416),
+        lightBackground = Color(0xFFFAF9F6), lightSurface = Color.White,
+        amoledFriendly = true,
+    ),
     ChronosPreset(
         id = "midnight", name = "Chronos Midnight", character = "Premium, focused",
         accent = Color(0xFF4C8DFF),

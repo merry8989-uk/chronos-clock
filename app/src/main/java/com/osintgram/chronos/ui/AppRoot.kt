@@ -81,14 +81,12 @@ import com.osintgram.chronos.ui.components.EmptyState
 import com.osintgram.chronos.ui.components.LiveClockDialog
 import com.osintgram.chronos.ui.screens.AlarmEditScreen
 import com.osintgram.chronos.ui.screens.AlarmListScreen
+import com.osintgram.chronos.ui.screens.ClockTab
+import com.osintgram.chronos.ui.screens.FocusScreen
 import com.osintgram.chronos.ui.screens.DiagnosticsScreen
-import com.osintgram.chronos.ui.screens.IntervalScreen
 import com.osintgram.chronos.ui.screens.SettingsScreen
-import com.osintgram.chronos.ui.screens.StopwatchScreen
-import com.osintgram.chronos.ui.screens.TimerScreen
 import com.osintgram.chronos.ui.screens.LifeScreen
 import com.osintgram.chronos.ui.screens.SpecialAccessScreen
-import com.osintgram.chronos.ui.screens.WorldClockScreen
 import com.osintgram.chronos.ui.theme.ChronosType
 import com.osintgram.chronos.ui.theme.Haptics
 import com.osintgram.chronos.ui.theme.Motion
@@ -112,7 +110,7 @@ private val LogoSize = 38.dp
  * parsed: the filled icon means "you are here", the outlined one means "you
  * could go here". `NavigationBarItem` swaps between them on selection.
  */
-private enum class TabKey { Alarm, World, Timer, Stopwatch, Life }
+private enum class TabKey { Alarm, Clock, Focus, Life }
 
 private data class Tab(
     val key: TabKey,
@@ -124,9 +122,8 @@ private data class Tab(
 /** Every destination the app can have. [visibleTabs] keeps the enabled ones. */
 private val allTabs = listOf(
     Tab(TabKey.Alarm, "Alarm", Icons.Filled.Alarm, Icons.Outlined.Alarm),
-    Tab(TabKey.World, "World", Icons.Filled.Public, Icons.Outlined.Public),
-    Tab(TabKey.Timer, "Timer", Icons.Filled.HourglassBottom, Icons.Outlined.HourglassBottom),
-    Tab(TabKey.Stopwatch, "Stopwatch", Icons.Filled.Timer, Icons.Outlined.Timer),
+    Tab(TabKey.Clock, "Clock", Icons.Filled.Public, Icons.Outlined.Public),
+    Tab(TabKey.Focus, "Focus", Icons.Filled.HourglassBottom, Icons.Outlined.HourglassBottom),
     Tab(TabKey.Life, "Life", Icons.Filled.Checklist, Icons.Outlined.Checklist),
 )
 
@@ -138,9 +135,9 @@ private val allTabs = listOf(
  */
 private fun visibleTabs(): List<Tab> = allTabs.filter { tab ->
     when (tab.key) {
-        TabKey.Alarm, TabKey.Timer -> true
-        TabKey.World -> FeatureFlags.isEnabled(Feature.WorldClock)
-        TabKey.Stopwatch -> FeatureFlags.isEnabled(Feature.Stopwatch)
+        // Alarms and Focus (the timer) are the clock itself: always there.
+        TabKey.Alarm, TabKey.Focus -> true
+        TabKey.Clock -> FeatureFlags.isEnabled(Feature.WorldClock)
         TabKey.Life -> FeatureFlags.hasLifeHub()
     }
 }
@@ -160,7 +157,6 @@ fun AppRoot() {
     var showClock by remember { mutableStateOf(false) }
     var showDiagnostics by remember { mutableStateOf(false) }
     var showSpecialAccess by remember { mutableStateOf(false) }
-    var showInterval by remember { mutableStateOf(false) }
     var settingsScrollTo by remember { mutableStateOf<String?>(null) }
 
     val keepScreenOn = Settings.keepScreenOn.value
@@ -171,12 +167,6 @@ fun AppRoot() {
     }
 
     when {
-        showInterval -> {
-            ChronosBackground {
-                IntervalScreen(onBack = { showInterval = false })
-            }
-            return
-        }
         showSpecialAccess -> {
             ChronosBackground {
                 SpecialAccessScreen(onBack = { showSpecialAccess = false })
@@ -336,15 +326,6 @@ fun AppRoot() {
                                     },
                                 )
                             }
-                            if (FeatureFlags.isEnabled(Feature.Interval)) {
-                                DropdownMenuItem(
-                                    text = { Text("Interval reminder", style = ChronosType.body) },
-                                    onClick = {
-                                        menuOpen = false
-                                        showInterval = true
-                                    },
-                                )
-                            }
                             DropdownMenuItem(
                                 text = { Text("Special access", style = ChronosType.body) },
                                 onClick = {
@@ -438,9 +419,8 @@ fun AppRoot() {
                                 showEditor = true
                             },
                         )
-                        TabKey.World -> WorldClockScreen()
-                        TabKey.Timer -> TimerScreen()
-                        TabKey.Stopwatch -> StopwatchScreen()
+                        TabKey.Clock -> ClockTab(onNightstand = { showClock = true })
+                        TabKey.Focus -> FocusScreen()
                         TabKey.Life -> LifeScreen()
                     }
                 }
