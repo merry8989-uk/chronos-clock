@@ -61,9 +61,15 @@ object DiagnosticsLogger {
     }
 
     fun setEnabled(value: Boolean) {
-        if (value != enabled) {
-            enabled = value
-            log("Diagnostics", if (value) "Log collection enabled" else "Log collection disabled")
+        if (value == enabled) return
+        if (value) {
+            enabled = true
+            log("Diagnostics", "Log collection enabled")
+        } else {
+            // Written before the switch flips: once it is off, log() returns
+            // early and the line saying so would never be recorded.
+            log("Diagnostics", "Log collection disabled")
+            enabled = false
         }
     }
 

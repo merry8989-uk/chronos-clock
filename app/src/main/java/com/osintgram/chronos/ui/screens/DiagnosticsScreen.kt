@@ -20,6 +20,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -118,6 +119,37 @@ fun DiagnosticsScreen(onBack: () -> Unit) {
                 style = ChronosType.label,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            // An empty export has one usual cause, and the screen used to stay
+            // quiet about it: collection is switched off, so nothing is written.
+            if (!com.osintgram.chronos.data.Settings.diagnosticsEnabled.value) {
+                Spacer(Modifier.height(Spacing.sm))
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    shape = RoundedCornerShape(Radii.md),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(Modifier.padding(Spacing.md)) {
+                        Text(
+                            text = "Log collection is off",
+                            style = ChronosType.title,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Spacer(Modifier.height(Spacing.xs))
+                        Text(
+                            text = "Nothing is being recorded, so an export will be empty. " +
+                                "Turn it on to start logging from here.",
+                            style = ChronosType.label,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Spacer(Modifier.height(Spacing.sm))
+                        Button(onClick = {
+                            com.osintgram.chronos.data.Settings.diagnosticsEnabled.set(true)
+                            DiagnosticsLogger.setEnabled(true)
+                            version += 1
+                        }) { Text("Turn log collection on", style = ChronosType.label) }
+                    }
+                }
+            }
             Spacer(Modifier.height(Spacing.xs))
             Text(
                 text = com.osintgram.chronos.diagnostics.DeviceMetrics.describe(device),
