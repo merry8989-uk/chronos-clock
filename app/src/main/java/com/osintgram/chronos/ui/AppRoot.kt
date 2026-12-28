@@ -68,6 +68,8 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.osintgram.chronos.BuildConfig
+import com.osintgram.chronos.data.Feature
+import com.osintgram.chronos.data.FeatureFlags
 import com.osintgram.chronos.data.Settings
 import com.osintgram.chronos.diagnostics.Breadcrumbs
 import com.osintgram.chronos.diagnostics.DiagnosticsLogger
@@ -110,25 +112,47 @@ private val LogoSize = 38.dp
  * parsed: the filled icon means "you are here", the outlined one means "you
  * could go here". `NavigationBarItem` swaps between them on selection.
  */
+private enum class TabKey { Alarm, World, Timer, Stopwatch, Life }
+
 private data class Tab(
+    val key: TabKey,
     val label: String,
     val selectedIcon: ImageVector,
     val unselectedIcon: ImageVector,
 )
 
-private val tabs = listOf(
-    Tab("Alarm", Icons.Filled.Alarm, Icons.Outlined.Alarm),
-    Tab("World", Icons.Filled.Public, Icons.Outlined.Public),
-    Tab("Timer", Icons.Filled.HourglassBottom, Icons.Outlined.HourglassBottom),
-    Tab("Stopwatch", Icons.Filled.Timer, Icons.Outlined.Timer),
-    Tab("Life", Icons.Filled.Checklist, Icons.Outlined.Checklist),
+/** Every destination the app can have. [visibleTabs] keeps the enabled ones. */
+private val allTabs = listOf(
+    Tab(TabKey.Alarm, "Alarm", Icons.Filled.Alarm, Icons.Outlined.Alarm),
+    Tab(TabKey.World, "World", Icons.Filled.Public, Icons.Outlined.Public),
+    Tab(TabKey.Timer, "Timer", Icons.Filled.HourglassBottom, Icons.Outlined.HourglassBottom),
+    Tab(TabKey.Stopwatch, "Stopwatch", Icons.Filled.Timer, Icons.Outlined.Timer),
+    Tab(TabKey.Life, "Life", Icons.Filled.Checklist, Icons.Outlined.Checklist),
 )
+
+/**
+ * The destinations the user has switched on.
+ *
+ * Alarms and the timer are always there; the world clock, the stopwatch and the
+ * Life hub appear only when their feature is enabled in Settings → Features.
+ */
+private fun visibleTabs(): List<Tab> = allTabs.filter { tab ->
+    when (tab.key) {
+        TabKey.Alarm, TabKey.Timer -> true
+        TabKey.World -> FeatureFlags.isEnabled(Feature.WorldClock)
+        TabKey.Stopwatch -> FeatureFlags.isEnabled(Feature.Stopwatch)
+        TabKey.Life -> FeatureFlags.hasLifeHub()
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppRoot() {
     val context = LocalContext.current
     var tabIndex by rememberSaveable { mutableIntStateOf(0) }
+    // The enabled destinations. Recomputed when a feature switch changes.
+    val tabs = visibleTabs()
+    val safeIndex = tabIndex.coerceIn(0, tabs.lastIndex)
     var showSettings by rememberSaveable { mutableStateOf(false) }
     var showEditor by rememberSaveable { mutableStateOf(false) }
     var editingId by rememberSaveable { mutableStateOf(-1L) }
@@ -241,7 +265,7 @@ fun AppRoot() {
                             }
                             Spacer(Modifier.width(Spacing.sm))
                             Text(
-                                text = tabs[tabIndex].label,
+                                text = tabs[safeIndex].label,
                                 style = ChronosType.title,
                             )
                         }
@@ -296,27 +320,31 @@ fun AppRoot() {
                                     Breadcrumbs.action("open", "about")
                                 },
                             )
-                            DropdownMenuItem(
-                                text = { Text("Bedtime mode", style = ChronosType.body) },
-                                onClick = {
-                                    menuOpen = false
-                                    runCatching {
-                                        context.startActivity(
-                                            android.content.Intent(
-                                                context,
-                                                com.osintgram.chronos.bedtime.BedtimeActivity::class.java,
-                                            ),
-                                        )
-                                    }
-                                },
-                            )
-                            DropdownMenuItem(
-                                text = { Text("Interval reminder", style = ChronosType.body) },
-                                onClick = {
-                                    menuOpen = false
-                                    showInterval = true
-                                },
-                            )
+                            if (FeatureFlags.isEnabled(Feature.Bedtime)) {
+                                DropdownMenuItem(
+                                    text = { Text("Bedtime mode", style = ChronosType.body) },
+                                    onClick = {
+                                        menuOpen = false
+                                        runCatching {
+                                            context.startActivity(
+                                                android.content.Intent(
+                                                    context,
+                                                    com.osintgram.chronos.bedtime.BedtimeActivity::class.java,
+                                                ),
+                                            )
+                                        }
+                                    },
+                                )
+                            }
+                            if (FeatureFlags.isEnabled(Feature.Interval)) {
+                                DropdownMenuItem(
+                                    text = { Text("Interval reminder", style = ChronosType.body) },
+                                    onClick = {
+                                        menuOpen = false
+                                        showInterval = true
+                                    },
+                                )
+                            }
                             DropdownMenuItem(
                                 text = { Text("Special access", style = ChronosType.body) },
                                 onClick = {
@@ -342,11 +370,11 @@ fun AppRoot() {
                     containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
                 ) {
                     tabs.forEachIndexed { index, tab ->
-                        val selected = tabIndex == index
+                        val selected = safeIndex == index
                         NavigationBarItem(
                             selected = selected,
                             onClick = {
-                                if (tabIndex != index) Haptics.tick(context)
+                                if (safeIndex != index) Haptics.tick(context)
                                 tabIndex = index
                                 Breadcrumbs.screen(tabs[index].label)
                             },
@@ -384,7 +412,7 @@ fun AppRoot() {
             Column(modifier = Modifier.fillMaxSize().padding(padding)) {
             CrashBanner()
             AnimatedContent(
-                targetState = tabIndex,
+                targetState = safeIndex,
                 transitionSpec = {
                     val forward = targetState > initialState
                     val enter = slideInHorizontally(
@@ -403,17 +431,17 @@ fun AppRoot() {
                 modifier = Modifier.fillMaxSize(),
             ) { index ->
                 TabPane(tab = tabs[index]) {
-                    when (index) {
-                        0 -> AlarmListScreen(
+                    when (tabs[index].key) {
+                        TabKey.Alarm -> AlarmListScreen(
                             onEdit = { id ->
                                 editingId = id ?: -1L
                                 showEditor = true
                             },
                         )
-                        1 -> WorldClockScreen()
-                        2 -> TimerScreen()
-                        3 -> StopwatchScreen()
-                        else -> LifeScreen()
+                        TabKey.World -> WorldClockScreen()
+                        TabKey.Timer -> TimerScreen()
+                        TabKey.Stopwatch -> StopwatchScreen()
+                        TabKey.Life -> LifeScreen()
                     }
                 }
             }

@@ -109,6 +109,16 @@ object Settings {
      * so the feature can come back without being rebuilt — and so nothing of it
      * can run while it is off.
      */
+    // ---- Feature switches ------------------------------------------------
+    // Off by default: a fresh install is a clock (alarms and the timer), and the
+    // rest of the app is turned on from Settings → Features.
+    val featureWorldClock = Setting("feature_world_clock", false)
+    val featureStopwatch = Setting("feature_stopwatch", false)
+    val featureTasks = Setting("feature_tasks", false)
+    val featureWellness = Setting("feature_wellness", false)
+    val featureScreenTime = Setting("feature_screen_time", false)
+    val featureInterval = Setting("feature_interval", false)
+    val featureBedtime = Setting("feature_bedtime", false)
     val limitsEnabled = Setting("limits_enabled", false)
     /**
      * The Quick add row on Wellness → Today.
@@ -207,6 +217,13 @@ object Settings {
         wellnessBellTone.load(p.getString(wellnessBellTone.key, wellnessBellTone.default) ?: "classic_bell")
         healthConnectEnabled.load(p.getBoolean(healthConnectEnabled.key, healthConnectEnabled.default))
         healthConnectSync.load(p.getBoolean(healthConnectSync.key, healthConnectSync.default))
+        featureWorldClock.load(p.getBoolean(featureWorldClock.key, featureWorldClock.default))
+        featureStopwatch.load(p.getBoolean(featureStopwatch.key, featureStopwatch.default))
+        featureTasks.load(p.getBoolean(featureTasks.key, featureTasks.default))
+        featureWellness.load(p.getBoolean(featureWellness.key, featureWellness.default))
+        featureScreenTime.load(p.getBoolean(featureScreenTime.key, featureScreenTime.default))
+        featureInterval.load(p.getBoolean(featureInterval.key, featureInterval.default))
+        featureBedtime.load(p.getBoolean(featureBedtime.key, featureBedtime.default))
         limitsEnabled.load(p.getBoolean(limitsEnabled.key, limitsEnabled.default))
         quickAddEnabled.load(p.getBoolean(quickAddEnabled.key, quickAddEnabled.default))
         appearanceEnabled.load(p.getBoolean(appearanceEnabled.key, appearanceEnabled.default))
@@ -286,6 +303,13 @@ object Settings {
         wellnessBellTone.resetToDefault()
         healthConnectEnabled.resetToDefault()
         healthConnectSync.resetToDefault()
+        featureWorldClock.resetToDefault()
+        featureStopwatch.resetToDefault()
+        featureTasks.resetToDefault()
+        featureWellness.resetToDefault()
+        featureScreenTime.resetToDefault()
+        featureInterval.resetToDefault()
+        featureBedtime.resetToDefault()
         limitsEnabled.resetToDefault()
         quickAddEnabled.resetToDefault()
         appearanceEnabled.resetToDefault()
@@ -349,6 +373,13 @@ object Settings {
         wellnessBellTone.key to wellnessBellTone.value,
         healthConnectEnabled.key to healthConnectEnabled.value,
         healthConnectSync.key to healthConnectSync.value,
+        featureWorldClock.key to featureWorldClock.value,
+        featureStopwatch.key to featureStopwatch.value,
+        featureTasks.key to featureTasks.value,
+        featureWellness.key to featureWellness.value,
+        featureScreenTime.key to featureScreenTime.value,
+        featureInterval.key to featureInterval.value,
+        featureBedtime.key to featureBedtime.value,
         limitsEnabled.key to limitsEnabled.value,
         quickAddEnabled.key to quickAddEnabled.value,
         appearanceEnabled.key to appearanceEnabled.value,
@@ -415,6 +446,13 @@ object Settings {
                 wellnessBellTone.key -> wellnessBellTone.set(text)
                 healthConnectEnabled.key -> asBool?.let { healthConnectEnabled.set(it) }
                 healthConnectSync.key -> asBool?.let { healthConnectSync.set(it) }
+                featureWorldClock.key -> asBool?.let { featureWorldClock.set(it) }
+                featureStopwatch.key -> asBool?.let { featureStopwatch.set(it) }
+                featureTasks.key -> asBool?.let { featureTasks.set(it) }
+                featureWellness.key -> asBool?.let { featureWellness.set(it) }
+                featureScreenTime.key -> asBool?.let { featureScreenTime.set(it) }
+                featureInterval.key -> asBool?.let { featureInterval.set(it) }
+                featureBedtime.key -> asBool?.let { featureBedtime.set(it) }
                 limitsEnabled.key -> asBool?.let { limitsEnabled.set(it) }
                 quickAddEnabled.key -> asBool?.let { quickAddEnabled.set(it) }
                 appearanceEnabled.key -> asBool?.let { appearanceEnabled.set(it) }

@@ -24,6 +24,15 @@ import com.osintgram.chronos.ui.screens.screentime.ScreenTimeScreen
 import com.osintgram.chronos.ui.theme.Haptics
 import com.osintgram.chronos.ui.theme.Motion
 import com.osintgram.chronos.ui.theme.Spacing
+import com.osintgram.chronos.data.Feature
+import com.osintgram.chronos.data.FeatureFlags
+
+/** Whether one of the Life areas is switched on. */
+private fun enabled(area: Area): Boolean = when (area) {
+    Area.Tasks -> FeatureFlags.isEnabled(Feature.Tasks)
+    Area.Wellness -> FeatureFlags.isEnabled(Feature.Wellness)
+    Area.Screen -> FeatureFlags.isEnabled(Feature.ScreenTime)
+}
 
 /**
  * The Life hub: tasks, wellness and screen time behind one bottom-bar entry, so the bar
@@ -31,8 +40,11 @@ import com.osintgram.chronos.ui.theme.Spacing
  */
 @Composable
 fun LifeScreen() {
-    var area by rememberSaveable { mutableStateOf(Area.Tasks.name) }
-    val current = Area.entries.firstOrNull { it.name == area } ?: Area.Tasks
+    // Only the areas the user has switched on: the hub is tasks, wellness and
+    // screen time as separate features, so any one of them can be the only one.
+    val areas = Area.entries.filter { enabled(it) }
+    var area by rememberSaveable { mutableStateOf(areas.firstOrNull()?.name ?: Area.Tasks.name) }
+    val current = areas.firstOrNull { it.name == area } ?: areas.firstOrNull() ?: Area.Tasks
     val context = LocalContext.current
 
     Column(modifier = Modifier.fillMaxSize()) {
@@ -46,7 +58,7 @@ fun LifeScreen() {
                 .padding(horizontal = Spacing.md, vertical = Spacing.sm),
             horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
         ) {
-            Area.entries.forEach { entry ->
+            areas.forEach { entry ->
                 val active = entry == current
                 Pill(
                     text = entry.label,
