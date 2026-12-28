@@ -453,6 +453,14 @@ Effort: **S** ≈ half a day, **M** ≈ 1–3 days, **L** ≈ a week or more.
 - [x] A test reminder button, and a note that the reminder comes back after a restart
 - [x] Nine unit tests for the rule: before the window, inside it, past the end, exactly on the end, after the window, an overnight window, off, invalid, and the clock formatting
 
+## Shipped in 6.28.0 — custom task time, custom repeat, About jump
+
+- [x] **Task time is no longer four presets**: the pills stay for the common cases, and **Pick any time…** opens an hour-and-minute wheel for 06:45, 23:15, anything
+- [x] **Custom repeat**: Never / Daily / Weekly / Monthly / **Custom** — and Custom lets you say **every N minutes, hours, days, weeks or months** (every hour, every 3 days, every 2 weeks). The row reads it back as a sentence: "every 2 hours"
+- [x] **About & updates lands on the About card**: the list now has a tail the height of most of a screen, so the last sections can scroll to the top instead of stopping where the content runs out; and the jump waits for the section index instead of guessing three frames
+- [x] **Audit fixes**: a disabled alarm now has no next trigger (the caller cannot forget to check), an out-of-range hour or minute is clamped rather than throwing inside the scheduler, `meridiem()` follows the same clamp as `timeText()`, and only real weekdays survive a load (a stored 0 or 9 used to make an alarm never fire)
+- [x] Eleven new tests: custom repeat in every unit, the sentence form, and the four alarm clamps
+
 ## Next — alarms
 
 - [ ] **P1 M** Reliability check wizard: exact alarms, notifications, battery optimisation, DND — checked and explained in one screen

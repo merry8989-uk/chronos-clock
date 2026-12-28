@@ -67,6 +67,8 @@ object TaskStore {
         notes: String = "",
         projectId: Long? = null,
         repeat: String = Task.REPEAT_NONE,
+        repeatEvery: Int = 0,
+        repeatUnit: String = "day",
     ): Task {
         val task = Task(
             id = nextId(),
@@ -77,6 +79,8 @@ object TaskStore {
             priority = priority.coerceIn(0, 2),
             projectId = projectId,
             repeat = if (repeat in Task.REPEATS) repeat else Task.REPEAT_NONE,
+            repeatEvery = if (repeat == Task.REPEAT_CUSTOM) repeatEvery.coerceIn(1, 999) else 0,
+            repeatUnit = repeatUnit.takeIf { it in Task.REPEAT_UNITS } ?: "day",
             createdAt = System.currentTimeMillis(),
         )
         tasks.add(task)

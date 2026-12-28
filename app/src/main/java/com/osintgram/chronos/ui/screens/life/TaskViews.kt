@@ -40,6 +40,7 @@ import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -60,6 +61,7 @@ import com.osintgram.chronos.tasks.TaskLogic
 import com.osintgram.chronos.tasks.TaskReminders
 import com.osintgram.chronos.tasks.TaskStore
 import com.osintgram.chronos.ui.components.Pill
+import com.osintgram.chronos.ui.components.WheelPicker
 import com.osintgram.chronos.ui.components.ProgressLine
 import com.osintgram.chronos.ui.theme.ChronosType
 import com.osintgram.chronos.ui.theme.Haptics
@@ -225,7 +227,7 @@ private fun TaskLine(
                     }
                     project?.let { add(it.name) }
                     if (!task.allDay) add(timeOf(task))
-                    if (task.repeat != Task.REPEAT_NONE) add(task.repeat)
+                    if (task.repeat != Task.REPEAT_NONE) add(TaskLogic.repeatLabel(task))
                     if (task.calendarEventId != null) add("in calendar")
                     if (!checklistProgress.isEmpty) {
                         add("${checklistProgress.done}/${checklistProgress.total} steps")
@@ -479,9 +481,12 @@ fun TaskEditorDialog(
     var date by remember { mutableStateOf(initialDate) }
     var priority by remember { mutableStateOf(1) }
     var repeat by remember { mutableStateOf(Task.REPEAT_NONE) }
+    var repeatEvery by remember { mutableIntStateOf(1) }
+    var repeatUnit by remember { mutableStateOf("day") }
     var projectId by remember { mutableStateOf<Long?>(null) }
     var timeMinutes by remember { mutableLongStateOf(-1L) } // -1 = all day
     var showPicker by remember { mutableStateOf(false) }
+    var showTimePicker by remember { mutableStateOf(false) }
     var checklistDraft by remember { mutableStateOf(listOf<String>()) }
     var checklistText by remember { mutableStateOf("") }
     val projects = TaskStore.allProjects()
@@ -558,6 +563,31 @@ fun TaskEditorDialog(
                             )
                         }
                 }
+                Spacer(Modifier.height(Spacing.xs))
+                OutlinedButton(
+                    onClick = { showTimePicker = true },
+                    shape = RoundedCornerShape(Radii.md),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        text = if (timeMinutes >= 0 && timeMinutes !in listOf(9L, 12L, 18L)) {
+                            "Custom time · " + clockLabel(timeMinutes.toInt())
+                        } else {
+                            "Pick any time…"
+                        },
+                        style = ChronosType.body,
+                    )
+                }
+                if (showTimePicker) {
+                    TimePickerDialog(
+                        initial = if (timeMinutes >= 0) timeMinutes.toInt() else 9 * 60,
+                        onDismiss = { showTimePicker = false },
+                        onPick = { minutes ->
+                            timeMinutes = minutes.toLong()
+                            showTimePicker = false
+                        },
+                    )
+                }
 
                 FormSectionLabel("Details")
                 FieldLabel("Priority")
@@ -574,10 +604,49 @@ fun TaskEditorDialog(
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                     Task.REPEATS.forEach { option ->
                         Pill(
-                            text = option,
+                            text = if (option == Task.REPEAT_CUSTOM) "Custom" else option,
                             selected = repeat == option,
                             onClick = { repeat = option },
                         )
+                    }
+                }
+                if (repeat == Task.REPEAT_CUSTOM) {
+                    Spacer(Modifier.height(Spacing.xs))
+                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                        Task.REPEAT_UNITS.forEach { unit ->
+                            Pill(
+                                text = if (unit == "minute") "Min" else if (unit == "hour") "Hour"
+                                    else unit.replaceFirstChar { it.uppercase() },
+                                selected = repeatUnit == unit,
+                                onClick = { repeatUnit = unit },
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(Spacing.xs))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                    ) {
+                        OutlinedButton(
+                            onClick = { repeatEvery = (repeatEvery - 1).coerceAtLeast(1) },
+                            contentPadding = PaddingValues(
+                                horizontal = Spacing.md,
+                                vertical = Spacing.xs,
+                            ),
+                        ) { Text("−", style = ChronosType.body) }
+                        Text(
+                            text = repeatSentence(repeatEvery, repeatUnit),
+                            style = ChronosType.body,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.weight(1f),
+                        )
+                        OutlinedButton(
+                            onClick = { repeatEvery = (repeatEvery + 1).coerceAtMost(99) },
+                            contentPadding = PaddingValues(
+                                horizontal = Spacing.md,
+                                vertical = Spacing.xs,
+                            ),
+                        ) { Text("+", style = ChronosType.body) }
                     }
                 }
                 if (projects.isNotEmpty()) {
@@ -667,6 +736,8 @@ fun TaskEditorDialog(
                         notes = notes,
                         projectId = projectId,
                         repeat = repeat,
+                        repeatEvery = if (repeat == Task.REPEAT_CUSTOM) repeatEvery else 0,
+                        repeatUnit = repeatUnit,
                     )
                     checklistDraft.forEach { step -> TaskStore.addChecklistItem(task.id, step) }
                     TaskReminders.schedule(context, task)
@@ -801,4 +872,63 @@ internal fun AddButton(label: String, onClick: () -> Unit) {
         Spacer(Modifier.width(Spacing.sm))
         Text(label, style = ChronosType.body, fontWeight = FontWeight.SemiBold)
     }
+}
+
+/** "every hour" / "every 3 days" — the custom repeat as a sentence. */
+private fun repeatSentence(every: Int, unit: String): String =
+    if (every == 1) "every $unit" else "every $every ${unit}s"
+
+/** "09:05" / "21:30" — a 24-hour clock reading for the custom time button. */
+private fun clockLabel(minutesOfDay: Int): String {
+    val h = ((minutesOfDay / 60) % 24 + 24) % 24
+    val m = ((minutesOfDay % 60) + 60) % 60
+    return String.format(java.util.Locale.US, "%02d:%02d", h, m)
+}
+
+/**
+ * Pick any time of day: two wheels, hours and minutes.
+ *
+ * The four quick pills cover the common cases; this is for the one that is not
+ * common — 06:45, 23:15 — because a task should not have to round itself to a
+ * preset.
+ */
+@Composable
+private fun TimePickerDialog(
+    initial: Int,
+    onDismiss: () -> Unit,
+    onPick: (Int) -> Unit,
+) {
+    var hour by remember { mutableIntStateOf(((initial / 60) % 24 + 24) % 24) }
+    var minute by remember { mutableIntStateOf(((initial % 60) + 60) % 60) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Pick a time", style = ChronosType.title) },
+        text = {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                WheelPicker(
+                    values = (0..23).map { String.format(java.util.Locale.US, "%02d", it) },
+                    selectedIndex = hour,
+                    onSelected = { hour = it },
+                    modifier = Modifier.weight(1f),
+                )
+                Text(":", style = ChronosType.title, color = MaterialTheme.colorScheme.onSurface)
+                WheelPicker(
+                    values = (0..59).map { String.format(java.util.Locale.US, "%02d", it) },
+                    selectedIndex = minute,
+                    onSelected = { minute = it },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onPick(hour * 60 + minute) }) {
+                Text("Set", style = ChronosType.body)
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
 }

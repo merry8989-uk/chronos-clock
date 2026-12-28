@@ -154,7 +154,23 @@ object TaskLogic {
 
     /** The next due instant for a repeating task, or null when it does not repeat. */
     fun nextOccurrence(task: Task, afterMillis: Long = task.dueAt): Long? {
-        val from = dateOf(maxOf(afterMillis, task.dueAt))
+        val base = maxOf(afterMillis, task.dueAt)
+        // A custom repeat counts real units from the due instant, so "every 2
+        // hours" lands on 2 hours and not on the same time tomorrow.
+        if (task.repeat == Task.REPEAT_CUSTOM) {
+            val every = task.repeatEvery
+            if (every <= 0) return null
+            val zoned = Instant.ofEpochMilli(base).atZone(zone())
+            val next = when (task.repeatUnit) {
+                "minute" -> zoned.plusMinutes(every.toLong())
+                "hour" -> zoned.plusHours(every.toLong())
+                "week" -> zoned.plusWeeks(every.toLong())
+                "month" -> zoned.plusMonths(every.toLong())
+                else -> zoned.plusDays(every.toLong())
+            }
+            return next.toInstant().toEpochMilli()
+        }
+        val from = dateOf(base)
         val next = when (task.repeat) {
             Task.REPEAT_DAILY -> from.plusDays(1)
             Task.REPEAT_WEEKLY -> from.plusWeeks(1)
@@ -164,6 +180,19 @@ object TaskLogic {
         // Keep the time of day for timed tasks.
         val time = Instant.ofEpochMilli(task.dueAt).atZone(zone()).toLocalTime()
         return next.atTime(time).atZone(zone()).toInstant().toEpochMilli()
+    }
+
+    /** "every 2 hours" / "every day" — the repeat as a sentence. */
+    fun repeatLabel(task: Task): String = when (task.repeat) {
+        Task.REPEAT_CUSTOM -> {
+            val every = task.repeatEvery.coerceAtLeast(1)
+            val unit = task.repeatUnit.ifBlank { "day" }
+            if (every == 1) "every $unit" else "every $every ${unit}s"
+        }
+        Task.REPEAT_DAILY -> "every day"
+        Task.REPEAT_WEEKLY -> "every week"
+        Task.REPEAT_MONTHLY -> "every month"
+        else -> ""
     }
 
     /** True when a task belongs to the year view's month list. */

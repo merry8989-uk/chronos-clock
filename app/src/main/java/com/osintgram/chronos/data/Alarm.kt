@@ -61,7 +61,9 @@ data class Alarm(
 
     fun meridiem(use24Hour: Boolean): String = when {
         use24Hour -> ""
-        hour < 12 -> "am"
+        // Same clamp as timeText: a stored hour of 25 shows 23:59, so it must
+        // read pm, not pm-because-25-is-past-noon.
+        hour.coerceIn(0, 23) < 12 -> "am"
         else -> "pm"
     }
 
@@ -93,7 +95,12 @@ data class Alarm(
         fun fromJson(o: JSONObject): Alarm {
             val days = mutableSetOf<Int>()
             o.optJSONArray("repeatDays")?.let { arr ->
-                for (i in 0 until arr.length()) days.add(arr.optInt(i))
+                for (i in 0 until arr.length()) {
+                    val day = arr.optInt(i)
+                    // 1..7 only: a stored 0 or 9 would never match a weekday and
+                    // would quietly make the alarm never fire.
+                    if (day in 1..7) days.add(day)
+                }
             }
             return Alarm(
                 id = o.optLong("id"),
@@ -126,6 +133,9 @@ data class Alarm(
             now: ZonedDateTime = ZonedDateTime.now(),
             holidays: Set<LocalDate> = emptySet(),
         ): Long? {
+            // A disabled alarm has no next trigger: the caller cannot forget to
+            // check, and the scheduler no longer arms alarms that are switched off.
+            if (!alarm.enabled) return null
             val zone: ZoneId = now.zone
             for (offset in 0..400) {
                 val date = now.toLocalDate().plusDays(offset.toLong())
@@ -134,7 +144,10 @@ data class Alarm(
                     if (dow.value !in alarm.repeatDays) continue
                 }
                 if (alarm.skipHolidays && date in holidays) continue
-                val candidate: LocalDateTime = date.atTime(alarm.hour, alarm.minute)
+                val candidate: LocalDateTime = date.atTime(
+                    alarm.hour.coerceIn(0, 23),
+                    alarm.minute.coerceIn(0, 59),
+                )
                 val zoned = candidate.atZone(zone)
                 if (zoned.isAfter(now)) return zoned.toInstant().toEpochMilli()
             }

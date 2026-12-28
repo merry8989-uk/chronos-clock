@@ -65,6 +65,8 @@ object TaskCodec {
                     .put("doneAt", task.doneAt ?: JSONObject.NULL)
                     .put("projectId", task.projectId ?: JSONObject.NULL)
                     .put("repeat", task.repeat)
+                    .put("repeatEvery", task.repeatEvery)
+                    .put("repeatUnit", task.repeatUnit)
                     .put("createdAt", task.createdAt)
                     .put("calendarEventId", task.calendarEventId ?: JSONObject.NULL)
                     .put(
@@ -103,6 +105,9 @@ object TaskCodec {
                     doneAt = if (o.isNull("doneAt")) null else o.optLong("doneAt", 0L),
                     projectId = if (o.isNull("projectId")) null else o.optLong("projectId", 0L),
                     repeat = if (repeat in Task.REPEATS) repeat else Task.REPEAT_NONE,
+                    repeatEvery = o.optInt("repeatEvery", 0).coerceIn(0, 999),
+                    repeatUnit = o.optString("repeatUnit", "day")
+                        .takeIf { it in Task.REPEAT_UNITS } ?: "day",
                     createdAt = o.optLong("createdAt", 0L),
                     calendarEventId = if (o.isNull("calendarEventId")) null else o.optLong("calendarEventId", 0L),
                     checklist = readChecklist(o.optJSONArray("checklist")),
