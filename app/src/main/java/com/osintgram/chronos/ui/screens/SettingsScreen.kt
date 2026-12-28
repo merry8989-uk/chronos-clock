@@ -154,12 +154,21 @@ fun SettingsScreen(onBack: () -> Unit, scrollTo: String? = null) {
     // instead of at the top of a long settings list.
     LaunchedEffect(scrollTo) {
         if (scrollTo == SCROLL_ABOUT) {
-            // The indices are filled in while the list composes, so on the very
-            // first frame they can still be empty: give composition a few frames.
-            repeat(3) {
-                if (sectionStart[SEC_ABOUT] == null) withFrameNanos { }
+            // The indices are filled in while the list measures, so on the very
+            // first frame they can still be empty. Wait for the key to appear
+            // rather than guessing a number of frames, and if it never does,
+            // go to the end of the list — the About card is the last thing.
+            var waited = 0
+            while (sectionStart[SEC_ABOUT] == null && waited < 60) {
+                withFrameNanos { }
+                waited += 1
             }
-            sectionStart[SEC_ABOUT]?.let { listState.animateScrollToItem(it) }
+            val target = sectionStart[SEC_ABOUT]
+            if (target != null) {
+                listState.animateScrollToItem(target)
+            } else {
+                listState.animateScrollToItem(Int.MAX_VALUE)
+            }
         }
     }
 
@@ -1281,6 +1290,12 @@ fun SettingsScreen(onBack: () -> Unit, scrollTo: String? = null) {
                         modifier = Modifier.padding(horizontal = 40.dp),
                     )
                 }
+            }
+            // A tail the height of most of the screen, so a jump can put the
+            // last sections (About) at the top instead of stopping wherever the
+            // content runs out.
+            item {
+                Spacer(Modifier.fillParentMaxHeight(0.65f))
             }
         }
     }

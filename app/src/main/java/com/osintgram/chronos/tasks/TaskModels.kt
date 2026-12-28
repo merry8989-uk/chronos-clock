@@ -32,8 +32,12 @@ data class Task(
     val done: Boolean = false,
     val doneAt: Long? = null,
     val projectId: Long? = null,
-    /** none | daily | weekly | monthly */
+    /** none | daily | weekly | monthly | custom */
     val repeat: String = REPEAT_NONE,
+    /** For a custom repeat: how many units between occurrences. 0 = not custom. */
+    val repeatEvery: Int = 0,
+    /** minute | hour | day | week | month — what [repeatEvery] counts. */
+    val repeatUnit: String = "day",
     val createdAt: Long = 0L,
     /** Set when the task was also written to the phone calendar. */
     val calendarEventId: Long? = null,
@@ -45,7 +49,10 @@ data class Task(
         const val REPEAT_DAILY = "daily"
         const val REPEAT_WEEKLY = "weekly"
         const val REPEAT_MONTHLY = "monthly"
-        val REPEATS = listOf(REPEAT_NONE, REPEAT_DAILY, REPEAT_WEEKLY, REPEAT_MONTHLY)
+        /** Every N minutes, hours, days, weeks or months — whatever the user asked for. */
+        const val REPEAT_CUSTOM = "custom"
+        val REPEATS = listOf(REPEAT_NONE, REPEAT_DAILY, REPEAT_WEEKLY, REPEAT_MONTHLY, REPEAT_CUSTOM)
+        val REPEAT_UNITS = listOf("minute", "hour", "day", "week", "month")
     }
 }
 
