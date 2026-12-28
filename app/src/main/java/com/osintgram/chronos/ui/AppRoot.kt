@@ -80,6 +80,7 @@ import com.osintgram.chronos.ui.components.LiveClockDialog
 import com.osintgram.chronos.ui.screens.AlarmEditScreen
 import com.osintgram.chronos.ui.screens.AlarmListScreen
 import com.osintgram.chronos.ui.screens.DiagnosticsScreen
+import com.osintgram.chronos.ui.screens.IntervalScreen
 import com.osintgram.chronos.ui.screens.SettingsScreen
 import com.osintgram.chronos.ui.screens.StopwatchScreen
 import com.osintgram.chronos.ui.screens.TimerScreen
@@ -135,6 +136,7 @@ fun AppRoot() {
     var showClock by remember { mutableStateOf(false) }
     var showDiagnostics by remember { mutableStateOf(false) }
     var showSpecialAccess by remember { mutableStateOf(false) }
+    var showInterval by remember { mutableStateOf(false) }
     var settingsScrollTo by remember { mutableStateOf<String?>(null) }
 
     val keepScreenOn = Settings.keepScreenOn.value
@@ -145,6 +147,12 @@ fun AppRoot() {
     }
 
     when {
+        showInterval -> {
+            ChronosBackground {
+                IntervalScreen(onBack = { showInterval = false })
+            }
+            return
+        }
         showSpecialAccess -> {
             ChronosBackground {
                 SpecialAccessScreen(onBack = { showSpecialAccess = false })
@@ -300,6 +308,13 @@ fun AppRoot() {
                                             ),
                                         )
                                     }
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Interval reminder", style = ChronosType.body) },
+                                onClick = {
+                                    menuOpen = false
+                                    showInterval = true
                                 },
                             )
                             DropdownMenuItem(

@@ -204,6 +204,15 @@
                 android:resource="@xml/limit_guard_service" />
         </service>
 
+        <!-- The repeating interval reminder; it arms the next one when it fires. -->
+        <receiver
+            android:name=".interval.IntervalReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.osintgram.chronos.interval.FIRE" />
+            </intent-filter>
+        </receiver>
+
         <!-- The timer's end, delivered by AlarmManager so it fires in deep sleep. -->
         <receiver
             android:name=".timer.TimerFinishReceiver"

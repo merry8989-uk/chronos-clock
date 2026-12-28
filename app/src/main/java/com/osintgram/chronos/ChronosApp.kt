@@ -40,6 +40,7 @@ class ChronosApp : Application() {
         com.osintgram.chronos.wellness.WellnessSync.scheduleIfEnabled(this)
         com.osintgram.chronos.tasks.TaskStore.init(this)
         com.osintgram.chronos.screentime.ScreenTimeStore.init(this)
+        com.osintgram.chronos.interval.IntervalStore.init(this)
         com.osintgram.chronos.screentime.LimitService.sync(this)
         com.osintgram.chronos.keepalive.KeepAliveService.sync(this)
         com.osintgram.chronos.tasks.TaskReminders.ensureChannel(this)
