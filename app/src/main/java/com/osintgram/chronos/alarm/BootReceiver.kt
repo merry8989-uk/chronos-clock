@@ -28,6 +28,7 @@ class BootReceiver : BroadcastReceiver() {
                 com.osintgram.chronos.widget.WidgetUpdater.scheduleMinuteTicks(context)
                 com.osintgram.chronos.keepalive.KeepAliveService.sync(context)
                 com.osintgram.chronos.tasks.TaskReminders.rescheduleAll(context)
+                com.osintgram.chronos.interval.IntervalScheduler.sync(context)
                 // Touch the store so a fresh install also seeds defaults.
                 AlarmStore.all()
             }

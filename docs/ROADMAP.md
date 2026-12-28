@@ -444,6 +444,15 @@ Effort: **S** ≈ half a day, **M** ≈ 1–3 days, **L** ≈ a week or more.
 - [x] The copy that pointed at Health Connect now says what actually happens: steps counted by this phone, water/sleep/weight entered by hand, nothing leaves the device
 - [x] Six tests pin the method: no steps means no estimate, stride from height, energy scaling, and the two formats
 
+## Shipped in 6.27.0 — interval reminder
+
+- [x] **Every X minutes inside a daily window**: a notification every 15/30/45/60/90 minutes (or ±5 steps) between a start and an end hour, with your own label
+- [x] **It chains itself**: when one fires it arms the next with `setExactAndAllowWhileIdle`, so it keeps exact timing in Doze — and falls back to a wake-up alarm when exact alarms are not allowed
+- [x] **Survives a restart**: the config is stored and the boot receiver re-arms it along with the alarms and widgets
+- [x] **The screen says when the next one is due**, and if exact alarms are blocked it says so and offers the system screen to allow them
+- [x] A test reminder button, and a note that the reminder comes back after a restart
+- [x] Nine unit tests for the rule: before the window, inside it, past the end, exactly on the end, after the window, an overnight window, off, invalid, and the clock formatting
+
 ## Next — alarms
 
 - [ ] **P1 M** Reliability check wizard: exact alarms, notifications, battery optimisation, DND — checked and explained in one screen
