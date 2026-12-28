@@ -1,7 +1,9 @@
 package com.osintgram.chronos.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -215,20 +217,20 @@ fun SettingSliderRow(
 }
 
 /** Small pill used for chips and preset tiles. */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun Pill(
     text: String,
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    /** When set, holding the pill calls this — used for hold-to-edit. */
+    onLongClick: (() -> Unit)? = null,
 ) {
-    Surface(
-        color = if (selected) MaterialTheme.colorScheme.primary
-        else MaterialTheme.colorScheme.surfaceVariant,
-        shape = RoundedCornerShape(12.dp),
-        modifier = modifier.clip(RoundedCornerShape(12.dp)),
-        onClick = onClick,
-    ) {
+    val shape = RoundedCornerShape(12.dp)
+    val colour = if (selected) MaterialTheme.colorScheme.primary
+    else MaterialTheme.colorScheme.surfaceVariant
+    val label: @Composable () -> Unit = {
         Box(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
             contentAlignment = Alignment.Center,
@@ -242,6 +244,24 @@ fun Pill(
                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
             )
         }
+    }
+    if (onLongClick == null) {
+        Surface(
+            color = colour,
+            shape = shape,
+            modifier = modifier.clip(shape),
+            onClick = onClick,
+        ) { label() }
+    } else {
+        // A Surface with no onClick of its own: the whole pill is one clickable,
+        // so a hold does not fight a tap for the same pointer.
+        Surface(
+            color = colour,
+            shape = shape,
+            modifier = modifier
+                .clip(shape)
+                .combinedClickable(onClick = onClick, onLongClick = onLongClick),
+        ) { label() }
     }
 }
 

@@ -54,6 +54,17 @@ object TimerPresets {
         persist()
     }
 
+    /**
+     * Changes a preset in place: the old one is replaced where it stood, so a
+     * rename does not move the pill to the end of the row.
+     */
+    fun update(old: Preset, name: String, seconds: Long) {
+        val index = presets.indexOf(old)
+        if (index < 0 || name.isBlank() || seconds <= 0) return
+        presets[index] = Preset(name.trim(), seconds)
+        persist()
+    }
+
     fun remove(preset: Preset) {
         presets.remove(preset)
         persist()

@@ -42,6 +42,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -61,6 +62,7 @@ import com.osintgram.chronos.ui.components.Pill
 import com.osintgram.chronos.ui.components.TickerText
 import com.osintgram.chronos.ui.components.WheelPicker
 import com.osintgram.chronos.ui.theme.ChronosType
+import com.osintgram.chronos.ui.theme.Haptics
 import com.osintgram.chronos.ui.theme.Motion
 import com.osintgram.chronos.ui.theme.Radii
 import com.osintgram.chronos.ui.theme.Spacing
@@ -93,6 +95,8 @@ fun TimerScreen(modifier: Modifier = Modifier) {
 
     var showSavePreset by remember { mutableStateOf(false) }
     var presetName by remember { mutableStateOf("") }
+    // Hold a preset to change its name or its time.
+    var editPreset by remember { mutableStateOf<TimerPresets.Preset?>(null) }
 
     val running = state.running
     val displayMs = state.remainingMs
@@ -260,6 +264,10 @@ fun TimerScreen(modifier: Modifier = Modifier) {
                                 TimerEngine.setLabel(preset.name)
                                 syncWheels(preset.seconds * 1000)
                             },
+                            onLongClick = {
+                                Haptics.tick(context)
+                                editPreset = preset
+                            },
                         )
                     }
                     item(key = "save-preset") {
@@ -274,18 +282,12 @@ fun TimerScreen(modifier: Modifier = Modifier) {
                     }
                 }
 
-                TextButton(onClick = { TimerPresets.remove(presets.last()) }) {
-                    Icon(
-                        Icons.Filled.Delete,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Text(
-                        text = "  Remove last preset",
-                        style = ChronosType.label,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+                Text(
+                    text = "Hold a preset to rename it, change its time or delete it.",
+                    style = ChronosType.label,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = Spacing.xs),
+                )
             }
 
             Spacer(Modifier.height(Spacing.lg))
@@ -378,6 +380,21 @@ fun TimerScreen(modifier: Modifier = Modifier) {
         }
     }
 
+    editPreset?.let { preset ->
+        TimerPresetEditDialog(
+            preset = preset,
+            onDismiss = { editPreset = null },
+            onSave = { name, seconds ->
+                TimerPresets.update(preset, name, seconds)
+                editPreset = null
+            },
+            onDelete = {
+                TimerPresets.remove(preset)
+                editPreset = null
+            },
+        )
+    }
+
     if (showSavePreset) {
         AlertDialog(
             onDismissRequest = { showSavePreset = false },
@@ -437,4 +454,72 @@ private fun RoundControl(
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
+}
+
+/**
+ * Hold-to-edit for a timer preset: its name, its time, or delete it.
+ *
+ * The duration is changed in minutes and seconds, the way the wheels above do
+ * it, so a preset can be any time and not just a round one.
+ */
+@Composable
+private fun TimerPresetEditDialog(
+    preset: TimerPresets.Preset,
+    onDismiss: () -> Unit,
+    onSave: (String, Long) -> Unit,
+    onDelete: () -> Unit,
+) {
+    var name by remember { mutableStateOf(preset.name) }
+    var totalSeconds by remember { mutableLongStateOf(preset.seconds) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Edit preset", style = ChronosType.title) },
+        text = {
+            Column {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it.take(24) },
+                    singleLine = true,
+                    shape = RoundedCornerShape(Radii.sm),
+                    label = { Text("Name") },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(Modifier.height(Spacing.md))
+                Text(
+                    text = "Duration: ${TimerEngine.format(totalSeconds * 1000, showHours = true)}",
+                    style = ChronosType.body,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Spacer(Modifier.height(Spacing.sm))
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                    TextButton(onClick = {
+                        totalSeconds = (totalSeconds - 60).coerceAtLeast(60)
+                    }) { Text("− 1 min", style = ChronosType.label) }
+                    TextButton(onClick = {
+                        totalSeconds += 60
+                    }) { Text("+ 1 min", style = ChronosType.label) }
+                    TextButton(onClick = {
+                        totalSeconds = (totalSeconds - 5).coerceAtLeast(5)
+                    }) { Text("− 5 s", style = ChronosType.label) }
+                    TextButton(onClick = {
+                        totalSeconds += 5
+                    }) { Text("+ 5 s", style = ChronosType.label) }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = name.isNotBlank(),
+                onClick = { onSave(name.trim(), totalSeconds) },
+            ) { Text("Save") }
+        },
+        dismissButton = {
+            Row {
+                TextButton(onClick = onDelete) {
+                    Text("Delete", color = MaterialTheme.colorScheme.error)
+                }
+                TextButton(onClick = onDismiss) { Text("Cancel") }
+            }
+        },
+    )
 }
