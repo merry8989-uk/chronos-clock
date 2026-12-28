@@ -40,6 +40,7 @@ import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -634,8 +635,7 @@ fun TaskEditorDialog(
                             ),
                         ) { Text("−", style = ChronosType.body) }
                         Text(
-                            text = "every $repeatEvery " +
-                                if (repeatEvery == 1) repeatUnit else repeatUnit + "s",
+                            text = repeatSentence(repeatEvery, repeatUnit),
                             style = ChronosType.body,
                             color = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.weight(1f),
@@ -873,6 +873,10 @@ internal fun AddButton(label: String, onClick: () -> Unit) {
         Text(label, style = ChronosType.body, fontWeight = FontWeight.SemiBold)
     }
 }
+
+/** "every hour" / "every 3 days" — the custom repeat as a sentence. */
+private fun repeatSentence(every: Int, unit: String): String =
+    if (every == 1) "every $unit" else "every $every ${unit}s"
 
 /** "09:05" / "21:30" — a 24-hour clock reading for the custom time button. */
 private fun clockLabel(minutesOfDay: Int): String {
