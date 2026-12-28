@@ -1,0 +1,14 @@
+[package]
+name = "chronos-core"
+version = "0.1.0"
+edition = "2021"
+description = "Pure-Rust domain logic for Chronos Clock: interval reminder scheduling."
+publish = false
+
+[lib]
+name = "chronos_core"
+crate-type = ["rlib"]
+
+[dependencies]
+chrono = "0.4"
+chrono-tz = "0.10"

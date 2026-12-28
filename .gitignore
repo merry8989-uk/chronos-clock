@@ -15,3 +15,6 @@ local.properties
 *.keystore
 *.p12
 release.jks
+
+# Rust build output
+/chronos-core/target

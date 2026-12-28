@@ -13,6 +13,34 @@ permissions:
   contents: read
 
 jobs:
+  # The Rust core (chronos-core/) holds the scheduling rules. It is plain
+  # Rust with no Android dependency yet, so its unit tests run on the host
+  # before the Android build even starts.
+  rust-core:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: chronos-core
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Cargo cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: chronos-core
+
+      - name: Clippy
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: Unit tests
+        run: cargo test
+
   build:
     runs-on: ubuntu-latest
     steps:
