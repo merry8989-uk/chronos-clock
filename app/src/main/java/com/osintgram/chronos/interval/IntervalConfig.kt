@@ -56,15 +56,34 @@ object IntervalLogic {
     ): Long? {
         if (!config.enabled || !config.isValid) return null
         val today = Instant.ofEpochMilli(nowMillis).atZone(zone).toLocalDate()
-        val startToday = startOf(today, config, zone)
-        val endToday = endOf(today, config, zone)
+        val intervalMs = config.intervalMinutes * 60_000L
 
-        if (nowMillis < startToday) return startToday
-        if (nowMillis < endToday) {
-            val next = nowMillis + config.intervalMinutes * 60_000L
-            return if (next <= endToday) next else startOf(today.plusDays(1), config, zone)
+        if (!config.crossesMidnight) {
+            val start = startOf(today, config, zone)
+            val end = endOf(today, config, zone)
+            if (nowMillis < start) return start
+            if (nowMillis < end) {
+                val next = nowMillis + intervalMs
+                return if (next <= end) next else startOf(today.plusDays(1), config, zone)
+            }
+            return startOf(today.plusDays(1), config, zone)
         }
-        return startOf(today.plusDays(1), config, zone)
+
+        // A window that runs past midnight is two halves of one window: the
+        // night that began yesterday (ending this morning) and tonight's, which
+        // ends tomorrow morning. 2 am belongs to yesterday's window, not to a
+        // start time later today.
+        val morningEnd = today.atTime(config.endHour, config.endMinute)
+            .atZone(zone).toInstant().toEpochMilli()
+        val tonightStart = startOf(today, config, zone)
+        val tomorrowEnd = today.plusDays(1).atTime(config.endHour, config.endMinute)
+            .atZone(zone).toInstant().toEpochMilli()
+        val next = nowMillis + intervalMs
+        return when {
+            nowMillis < morningEnd -> if (next <= morningEnd) next else tonightStart
+            nowMillis < tonightStart -> tonightStart
+            else -> if (next <= tomorrowEnd) next else startOf(today.plusDays(1), config, zone)
+        }
     }
 
     private fun startOf(date: LocalDate, config: IntervalConfig, zone: ZoneId): Long =
