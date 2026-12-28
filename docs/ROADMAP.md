@@ -461,6 +461,15 @@ Effort: **S** ≈ half a day, **M** ≈ 1–3 days, **L** ≈ a week or more.
 - [x] **Audit fixes**: a disabled alarm now has no next trigger (the caller cannot forget to check), an out-of-range hour or minute is clamped rather than throwing inside the scheduler, `meridiem()` follows the same clamp as `timeText()`, and only real weekdays survive a load (a stored 0 or 9 used to make an alarm never fire)
 - [x] Eleven new tests: custom repeat in every unit, the sentence form, and the four alarm clamps
 
+## Shipped in 6.29.0 — choose your features
+
+- [x] **Settings → Features** (new, first section): one switch per feature — World clock, Stopwatch, Tasks, Wellness, Screen time, Interval reminder, Bedtime mode. Alarms and the timer are always on; everything else starts **off**, so a fresh install is a clock
+- [x] **The bottom bar follows the switches**: World, Stopwatch and Life appear only when their feature is on; the index is clamped so turning one off never leaves you on a missing tab
+- [x] **Life hub areas** filter too: Tasks, Wellness and Screen time are separate switches; the Life tab exists while at least one of them is on
+- [x] **The menu and the settings follow**: Bedtime mode and Interval reminder entries hide with their features, and the Wellness, Screen time and Bedtime settings sections hide too — no switch for something that cannot run
+- [x] Section index chips disappear with their sections
+- [x] Five tests: alarms and the timer are always on, every other feature defaults to off, the Life hub needs an area, and every optional feature has a title and subtitle
+
 ## Next — alarms
 
 - [ ] **P1 M** Reliability check wizard: exact alarms, notifications, battery optimisation, DND — checked and explained in one screen

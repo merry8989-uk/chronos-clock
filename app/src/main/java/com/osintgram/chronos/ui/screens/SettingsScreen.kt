@@ -109,6 +109,7 @@ const val SCROLL_ABOUT = "about"
 // Keys for the jump index. Only SCROLL_ABOUT is part of the screen's contract;
 // the rest are internal to this file.
 private const val SEC_INDEX = "index"
+private const val SEC_FEATURES = "features"
 private const val SEC_APPEARANCE = "appearance"
 private const val SEC_ALARMS = "alarms"
 private const val SEC_TIMER = "timer"
@@ -129,6 +130,7 @@ private const val SEC_FOOTER = "footer"
  * a chip that scrolls somewhere unrelated to its label.
  */
 private val SectionChips: List<Pair<String, String>> = listOf(
+    "Features" to SEC_FEATURES,
     "Appearance" to SEC_APPEARANCE,
     "Alarms" to SEC_ALARMS,
     "Screen time" to SEC_SCREEN_TIME,
@@ -258,10 +260,19 @@ fun SettingsScreen(onBack: () -> Unit, scrollTo: String? = null) {
             item {
                 SectionIndexRow(
                     // The Appearance chip only exists while its section does.
-                    chips = if (Settings.appearanceEnabled.value) {
-                        SectionChips
-                    } else {
-                        SectionChips.filterNot { it.second == SEC_APPEARANCE }
+                    chips = SectionChips.filter { (_, key) ->
+                        when (key) {
+                            SEC_APPEARANCE -> Settings.appearanceEnabled.value
+                            SEC_SCREEN_TIME ->
+                                com.osintgram.chronos.data.FeatureFlags.isEnabled(
+                                    com.osintgram.chronos.data.Feature.ScreenTime,
+                                )
+                            SEC_WELLNESS ->
+                                com.osintgram.chronos.data.FeatureFlags.isEnabled(
+                                    com.osintgram.chronos.data.Feature.Wellness,
+                                )
+                            else -> true
+                        }
                     },
                     onJump = { key ->
                         sectionStart[key]?.let { target ->
@@ -285,6 +296,42 @@ fun SettingsScreen(onBack: () -> Unit, scrollTo: String? = null) {
                             style = ChronosType.body,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(Spacing.md),
+                        )
+                    }
+                }
+            }
+
+            // ---- Features ------------------------------------------------------
+            // What this app is, on this phone: alarms and the timer always, the
+            // rest only if the user wants it.
+            takeIndex(SEC_FEATURES)
+            item { SectionHeading("Features") }
+            item {
+                SettingsCard {
+                    Column(modifier = Modifier.padding(Spacing.lg)) {
+                        Text(
+                            text = "Choose what you want to use",
+                            style = ChronosType.title,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Spacer(Modifier.height(Spacing.xs))
+                        Text(
+                            text = "Alarms and the timer are always on. Everything else is " +
+                                "off until you switch it on here — the app stays a clock if " +
+                                "that is all you want.",
+                            style = ChronosType.label,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    com.osintgram.chronos.data.FeatureFlags.optional().forEach { feature ->
+                        SettingsDivider()
+                        SettingsSwitchRow(
+                            title = feature.title,
+                            subtitle = feature.subtitle,
+                            checked = com.osintgram.chronos.data.FeatureFlags.isEnabled(feature),
+                            onCheckedChange = { on ->
+                                com.osintgram.chronos.data.FeatureFlags.set(feature, on)
+                            },
                         )
                     }
                 }
@@ -615,58 +662,62 @@ fun SettingsScreen(onBack: () -> Unit, scrollTo: String? = null) {
                 }
             }
 
-            // ---- Alarms -------------------------------------------------------
-            // ---- Screen time ---------------------------------------------------
-            // The limit feature is off in this build, so none of its settings are
-            // shown: a switch for something that cannot run is worse than no switch.
-            if (Settings.limitsEnabled.value) {
             }
 
-            takeIndex(SEC_SCREEN_TIME)
-            item { SectionHeading("Screen time") }
-            item {
-                SettingsCard {
-                    Column(modifier = Modifier.padding(Spacing.lg)) {
-                        Text("Day starts at", style = ChronosType.title, color = MaterialTheme.colorScheme.onSurface)
-                        Spacer(Modifier.height(Spacing.xs))
-                        Text(
-                            text = "Limits and screen time reset at this hour. A midnight reset " +
-                                "hands a fresh allowance to anyone still up after it.",
-                            style = ChronosType.label,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Spacer(Modifier.height(Spacing.sm))
-                        SegmentedControl(
-                            options = listOf(5, 6, 7, 8, 9).map { "$it am" to "$it" },
-                            selected = Settings.dayStartHour.value.toString(),
-                            onSelect = { Settings.dayStartHour.set(it.toInt()) },
-                        )
+            // ---- Screen time ---------------------------------------------------
+            // Shown only when the Screen time feature is on; the limit cards inside
+            // it only when the limit feature is on as well.
+            if (com.osintgram.chronos.data.FeatureFlags.isEnabled(
+                    com.osintgram.chronos.data.Feature.ScreenTime,
+                )
+            ) {
+                takeIndex(SEC_SCREEN_TIME)
+                item { SectionHeading("Screen time") }
+                item {
+                    SettingsCard {
+                        Column(modifier = Modifier.padding(Spacing.lg)) {
+                            Text("Day starts at", style = ChronosType.title, color = MaterialTheme.colorScheme.onSurface)
+                            Spacer(Modifier.height(Spacing.xs))
+                            Text(
+                                text = "The day's screen time resets at this hour. A midnight reset " +
+                                    "hands a fresh allowance to anyone still up after it.",
+                                style = ChronosType.label,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Spacer(Modifier.height(Spacing.sm))
+                            SegmentedControl(
+                                options = listOf(5, 6, 7, 8, 9).map { "$it am" to "$it" },
+                                selected = Settings.dayStartHour.value.toString(),
+                                onSelect = { Settings.dayStartHour.set(it.toInt()) },
+                            )
+                        }
                     }
                 }
-            }
-            item {
-                SettingsCard {
-                    SettingsSwitchRow(
-                        title = "Block apps when a limit is up",
-                        subtitle = "Needs accessibility access. Without it a limit can only be " +
-                            "seen on a 4-second poll, and the app can be used in between",
-                        checked = Settings.strictLimits.value,
-                        onCheckedChange = { Settings.strictLimits.set(it) },
-                    )
-                    SettingsDivider()
-                    SettingsActionRow(
-                        title = "Accessibility access",
-                        subtitle = "Open the system screen and allow Chronos to see which " +
-                            "app is in front",
-                        onClick = {
-                            context.startActivity(
-                                Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)
-                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                if (Settings.limitsEnabled.value) {
+                    item {
+                        SettingsCard {
+                            SettingsSwitchRow(
+                                title = "Block apps when a limit is up",
+                                subtitle = "Needs accessibility access. Without it a limit can only be " +
+                                    "seen on a 4-second poll, and the app can be used in between",
+                                checked = Settings.strictLimits.value,
+                                onCheckedChange = { Settings.strictLimits.set(it) },
                             )
-                        },
-                    )
+                            SettingsDivider()
+                            SettingsActionRow(
+                                title = "Accessibility access",
+                                subtitle = "Open the system screen and allow Chronos to see which " +
+                                    "app is in front",
+                                onClick = {
+                                    context.startActivity(
+                                        Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)
+                                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                                    )
+                                },
+                            )
+                        }
+                    }
                 }
-            }
             }
 
             takeIndex(SEC_ALARMS)
@@ -844,6 +895,11 @@ fun SettingsScreen(onBack: () -> Unit, scrollTo: String? = null) {
             }
 
             // ---- Wellness ------------------------------------------------------
+            // Only when the Wellness feature is on; the feature switch is above.
+            if (com.osintgram.chronos.data.FeatureFlags.isEnabled(
+                    com.osintgram.chronos.data.Feature.Wellness,
+                )
+            ) {
             takeIndex(SEC_WELLNESS)
             item { SectionHeading("Wellness") }
             item {
@@ -904,7 +960,13 @@ fun SettingsScreen(onBack: () -> Unit, scrollTo: String? = null) {
                 }
             }
 
+            }
+
             // ---- Bedtime mode --------------------------------------------------
+            if (com.osintgram.chronos.data.FeatureFlags.isEnabled(
+                    com.osintgram.chronos.data.Feature.Bedtime,
+                )
+            ) {
             item {
                 SettingsCard(title = "BEDTIME MODE") {
                     SettingsSwitchRow(
@@ -993,6 +1055,8 @@ fun SettingsScreen(onBack: () -> Unit, scrollTo: String? = null) {
                         },
                     )
                 }
+            }
+
             }
 
             // ---- General ------------------------------------------------------
