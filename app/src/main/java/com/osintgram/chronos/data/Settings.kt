@@ -39,7 +39,7 @@ object Settings {
     val themeMode = Setting("theme_mode", "system")        // system | light | dark
     val accent = Setting("accent", "blue")                 // blue | violet | teal | amber | rose | green
     /** Named look: midnight | obsidian | aurora | ocean | forest | sunset | lavender | minimal | custom. */
-    val themePreset = Setting("theme_preset", "midnight")
+    val themePreset = Setting("theme_preset", "amber")
     /** When on, transitions keep their shape but take no time. */
     val reduceMotion = Setting("reduce_motion", false)
     val use24Hour = Setting("use_24_hour", false)

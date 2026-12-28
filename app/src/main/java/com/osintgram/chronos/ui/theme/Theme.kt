@@ -74,6 +74,9 @@ fun ChronosTheme(content: @Composable () -> Unit) {
     }
     val base = if (dark) DarkColors else LightColors
     val amoled = dark && Settings.amoledBlack.value
+    // The Amber look carries the redesign's text colours: soft white on black
+    // for the main text, a quiet grey for anything secondary.
+    val amberLook = preset.id == "amber" && dark
     // Material You: the phone's own wallpaper palette, Android 12 and up. The
     // text scale still applies, so it goes through the same path as a preset.
     val context = LocalContext.current
@@ -85,6 +88,9 @@ fun ChronosTheme(content: @Composable () -> Unit) {
         base.copy(
             primary = accent,
             onPrimary = if (dark) Color(0xFF07101C) else Color.White,
+            onBackground = if (amberLook) Color(0xFFE4E4E7) else base.onBackground,
+            onSurface = if (amberLook) Color(0xFFE4E4E7) else base.onSurface,
+            onSurfaceVariant = if (amberLook) Color(0xFFA1A1AA) else base.onSurfaceVariant,
             background = when {
                 amoled -> Color.Black
                 dark -> preset.darkBackground
