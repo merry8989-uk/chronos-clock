@@ -486,6 +486,14 @@ Effort: **S** ≈ half a day, **M** ≈ 1–3 days, **L** ≈ a week or more.
 - [x] **Life summary strip**: open tasks, water and steps in one line above the area pills — only the areas that are switched on
 - [x] Feature switches still decide what exists: Clock tab only with World clock, Life only with a Life area; Alarm and Focus are always there
 
+## Shipped in 6.32.0 — hold to edit
+
+- [x] **Hold a timer preset to edit it**: rename, change its time (±1 min, ±5 s) or delete it. A preset stays where it was in the row instead of jumping to the end
+- [x] **Hold a task to edit it**: the task editor now opens on an existing task, so title, notes, date, time, priority, repeat and project can all be changed — and Save updates in place instead of making a copy
+- [x] **The hint says so**: under the preset row, "Hold a preset to rename it, change its time or delete it" — the old "Remove last preset" button is gone
+- [x] `Pill` takes an optional `onLongClick`, so any chip or pill in the app can get the same gesture
+- [x] World clock rows and alarm rows already had hold-to-edit; they keep it
+
 ## Next — alarms
 
 - [ ] **P1 M** Reliability check wizard: exact alarms, notifications, battery optimisation, DND — checked and explained in one screen

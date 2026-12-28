@@ -4,7 +4,9 @@ import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -40,8 +42,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -103,6 +107,12 @@ private val GridGap = 2.dp
  * year — the four views read the same task list at four zoom levels — and a
  * task can belong to a project instead of (or as well as) a date.
  */
+/**
+ * How a task row opens the editor. TasksSection provides it, so every view that
+ * draws a row gets hold-to-edit without threading a parameter through each one.
+ */
+val LocalTaskEdit = staticCompositionLocalOf<((Task) -> Unit)?> { null }
+
 @Composable
 fun TasksSection() {
     var view by rememberSaveable { mutableStateOf(TasksView.Today.name) }
@@ -110,6 +120,8 @@ fun TasksSection() {
     var showEditor by remember { mutableStateOf(false) }
     var showProjectEditor by remember { mutableStateOf(false) }
     var editorDate by remember { mutableStateOf(LocalDate.now()) }
+    // The task being edited by a hold, if any.
+    var editingTask by remember { mutableStateOf<Task?>(null) }
     val context = LocalContext.current
     val tasks = TaskStore.allTasks()
 
@@ -132,6 +144,7 @@ fun TasksSection() {
             }
         }
 
+        CompositionLocalProvider(LocalTaskEdit provides { task -> editingTask = task }) {
         when (current) {
             TasksView.Today -> TodayView(
                 tasks = tasks,
@@ -149,10 +162,18 @@ fun TasksSection() {
             )
             TasksView.Calendar -> CalendarView(tasks = tasks)
         }
+        }
     }
 
     if (showEditor) {
         TaskEditorDialog(initialDate = editorDate, onDismiss = { showEditor = false })
+    }
+    editingTask?.let { task ->
+        TaskEditorDialog(
+            initialDate = TaskLogic.dateOf(task.dueAt),
+            onDismiss = { editingTask = null },
+            existing = task,
+        )
     }
     if (showProjectEditor) {
         ProjectEditorDialog(onDismiss = { showProjectEditor = false })
@@ -225,6 +246,7 @@ private fun TaskEmptyState(title: String, subtitle: String) {
  * repeat, with priority and overdue carried as words so neither is signalled
  * by colour alone.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun TaskScanRow(
     task: Task,
@@ -267,10 +289,17 @@ private fun TaskScanRow(
                     else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            val onEdit = LocalTaskEdit.current
             Column(
                 Modifier
                     .weight(1f)
-                    .clickable { showChecklist = true },
+                    .combinedClickable(
+                        onClick = { showChecklist = true },
+                        onLongClick = {
+                            Haptics.tick(context)
+                            onEdit?.invoke(task)
+                        },
+                    ),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(

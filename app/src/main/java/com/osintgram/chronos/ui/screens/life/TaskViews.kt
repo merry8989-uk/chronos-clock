@@ -475,16 +475,27 @@ private fun FieldLabel(text: String) {
 fun TaskEditorDialog(
     initialDate: LocalDate,
     onDismiss: () -> Unit,
+    /** When set the dialog edits this task instead of making a new one. */
+    existing: Task? = null,
 ) {
-    var title by remember { mutableStateOf("") }
-    var notes by remember { mutableStateOf("") }
-    var date by remember { mutableStateOf(initialDate) }
-    var priority by remember { mutableStateOf(1) }
-    var repeat by remember { mutableStateOf(Task.REPEAT_NONE) }
-    var repeatEvery by remember { mutableIntStateOf(1) }
-    var repeatUnit by remember { mutableStateOf("day") }
-    var projectId by remember { mutableStateOf<Long?>(null) }
-    var timeMinutes by remember { mutableLongStateOf(-1L) } // -1 = all day
+    val existingTime = existing?.let { task ->
+        if (task.allDay) -1L else {
+            val time = java.time.Instant.ofEpochMilli(task.dueAt)
+                .atZone(TaskLogic.zone()).toLocalTime()
+            (time.hour * 60 + time.minute).toLong()
+        }
+    } ?: -1L
+    var title by remember { mutableStateOf(existing?.title ?: "") }
+    var notes by remember { mutableStateOf(existing?.notes ?: "") }
+    var date by remember {
+        mutableStateOf(existing?.let { TaskLogic.dateOf(it.dueAt) } ?: initialDate)
+    }
+    var priority by remember { mutableStateOf(existing?.priority ?: 1) }
+    var repeat by remember { mutableStateOf(existing?.repeat ?: Task.REPEAT_NONE) }
+    var repeatEvery by remember { mutableIntStateOf(existing?.repeatEvery?.takeIf { it > 0 } ?: 1) }
+    var repeatUnit by remember { mutableStateOf(existing?.repeatUnit ?: "day") }
+    var projectId by remember { mutableStateOf(existing?.projectId) }
+    var timeMinutes by remember { mutableLongStateOf(existingTime) } // -1 = all day
     var showPicker by remember { mutableStateOf(false) }
     var showTimePicker by remember { mutableStateOf(false) }
     var checklistDraft by remember { mutableStateOf(listOf<String>()) }
@@ -512,7 +523,7 @@ fun TaskEditorDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("New task") },
+        title = { Text(if (existing == null) "New task" else "Edit task") },
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
@@ -728,19 +739,35 @@ fun TaskEditorDialog(
                         date.atTime(timeMinutes.toInt(), 0)
                             .atZone(TaskLogic.zone()).toInstant().toEpochMilli()
                     }
-                    val task = TaskStore.addTask(
-                        title = title,
-                        dueAt = dueAt,
-                        allDay = timeMinutes < 0,
-                        priority = priority,
-                        notes = notes,
-                        projectId = projectId,
-                        repeat = repeat,
-                        repeatEvery = if (repeat == Task.REPEAT_CUSTOM) repeatEvery else 0,
-                        repeatUnit = repeatUnit,
-                    )
-                    checklistDraft.forEach { step -> TaskStore.addChecklistItem(task.id, step) }
-                    TaskReminders.schedule(context, task)
+                    if (existing != null) {
+                        val updated = existing.copy(
+                            title = title.trim(),
+                            notes = notes,
+                            dueAt = dueAt,
+                            allDay = timeMinutes < 0,
+                            priority = priority,
+                            projectId = projectId,
+                            repeat = repeat,
+                            repeatEvery = if (repeat == Task.REPEAT_CUSTOM) repeatEvery else 0,
+                            repeatUnit = repeatUnit,
+                        )
+                        TaskStore.updateTask(updated)
+                        TaskReminders.schedule(context, updated)
+                    } else {
+                        val task = TaskStore.addTask(
+                            title = title,
+                            dueAt = dueAt,
+                            allDay = timeMinutes < 0,
+                            priority = priority,
+                            notes = notes,
+                            projectId = projectId,
+                            repeat = repeat,
+                            repeatEvery = if (repeat == Task.REPEAT_CUSTOM) repeatEvery else 0,
+                            repeatUnit = repeatUnit,
+                        )
+                        checklistDraft.forEach { step -> TaskStore.addChecklistItem(task.id, step) }
+                        TaskReminders.schedule(context, task)
+                    }
                     Haptics.success(context)
                     onDismiss()
                 },
