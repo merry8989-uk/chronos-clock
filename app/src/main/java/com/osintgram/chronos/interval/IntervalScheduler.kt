@@ -6,6 +6,8 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.media.AudioAttributes
+import android.media.RingtoneManager
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import com.osintgram.chronos.MainActivity
@@ -23,7 +25,11 @@ import com.osintgram.chronos.diagnostics.DiagnosticsLogger
 object IntervalScheduler {
 
     const val ACTION_INTERVAL = "com.osintgram.chronos.interval.FIRE"
-    const val CHANNEL_ID = "chronos_interval"
+    // A channel's sound is fixed the moment it is created, so the first build's
+    // channel (created with no tone of its own) is retired and this one names
+    // the alarm tone it wants.
+    const val CHANNEL_ID = "chronos_interval_v2"
+    private const val LEGACY_CHANNEL_ID = "chronos_interval"
     private const val REQUEST = 8101
     private const val NOTIFICATION_ID = 8101
 
@@ -92,14 +98,47 @@ object IntervalScheduler {
     fun ensureChannel(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
+        // The old channel had no tone of its own and cannot be changed, so it is
+        // deleted: a reminder that only shows a notification is not a reminder.
+        runCatching { manager.deleteNotificationChannel(LEGACY_CHANNEL_ID) }
         if (manager.getNotificationChannel(CHANNEL_ID) != null) return
         manager.createNotificationChannel(
             NotificationChannel(
                 CHANNEL_ID,
                 "Interval reminders",
                 NotificationManager.IMPORTANCE_HIGH,
-            ).apply { description = "Repeating reminders every few minutes inside a time window" },
+            ).apply {
+                description = "Repeating reminders every few minutes inside a time window"
+                // The alarm stream, not the notification stream: a reminder that
+                // has to be noticed uses the loud one, and it rings even when the
+                // phone's notification sound is set to silent.
+                setSound(ringtoneUri(), alarmAttributes())
+                enableVibration(true)
+                vibrationPattern = longArrayOf(0, 300, 150, 300)
+            },
         )
+    }
+
+    private fun ringtoneUri() = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+        ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+
+    private fun alarmAttributes() = AudioAttributes.Builder()
+        .setUsage(AudioAttributes.USAGE_ALARM)
+        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+        .build()
+
+    /**
+     * Plays the reminder tone directly, so the sound does not depend on how the
+     * phone's notification channel happens to be set.
+     */
+    private fun playTone(context: Context) {
+        runCatching {
+            val ringtone = RingtoneManager.getRingtone(context, ringtoneUri()) ?: return
+            ringtone.audioAttributes = alarmAttributes()
+            ringtone.play()
+        }.onFailure {
+            DiagnosticsLogger.log("Interval", "Could not play the reminder tone: ${it.message}")
+        }
     }
 
     /** Posts one reminder. Used by the receiver and by the screen's test button. */
@@ -118,6 +157,9 @@ object IntervalScheduler {
             .setSubText("Every ${config.intervalMinutes} min · ${IntervalLogic.windowLabel(config)}")
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            // Pre-Android 8 has no channel, so the tone is set on the notification too.
+            .setSound(ringtoneUri())
+            .setDefaults(NotificationCompat.DEFAULT_VIBRATE)
             .setContentIntent(open)
             .setAutoCancel(true)
             .build()
@@ -127,5 +169,6 @@ object IntervalScheduler {
         }.onFailure {
             DiagnosticsLogger.log("Interval", "Could not post the reminder: ${it.message}")
         }
+        playTone(context)
     }
 }
