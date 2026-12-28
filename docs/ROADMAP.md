@@ -493,6 +493,7 @@ Effort: **S** ≈ half a day, **M** ≈ 1–3 days, **L** ≈ a week or more.
 - [x] **The hint says so**: under the preset row, "Hold a preset to rename it, change its time or delete it" — the old "Remove last preset" button is gone
 - [x] `Pill` takes an optional `onLongClick`, so any chip or pill in the app can get the same gesture
 - [x] World clock rows and alarm rows already had hold-to-edit; they keep it
+- [x] **The interval reminder makes a sound**: a new notification channel with the alarm ringtone on the alarm stream (a channel's sound cannot be changed after it exists, so the old silent one is deleted), vibration on, and the tone is also played directly when a reminder fires
 
 ## Next — alarms
 
