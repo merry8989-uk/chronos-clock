@@ -470,6 +470,13 @@ Effort: **S** ≈ half a day, **M** ≈ 1–3 days, **L** ≈ a week or more.
 - [x] Section index chips disappear with their sections
 - [x] Five tests: alarms and the timer are always on, every other feature defaults to off, the Life hub needs an area, and every optional feature has a title and subtitle
 
+## Shipped in 6.30.0 — theme is back
+
+- [x] **Settings → Theme** is its own section again, always visible: **White**, **Dark**, **Auto** (follows the phone's dark theme)
+- [x] Auto is the default, so a fresh install matches the phone; choosing White or Dark pins it
+- [x] The theme control is out of the hidden Appearance section, so there is never a second copy of the same switch
+- [x] The rest of Appearance (look, accent, 24-hour time, AMOLED, reduce motion) stays behind its flag, as before
+
 ## Next — alarms
 
 - [ ] **P1 M** Reliability check wizard: exact alarms, notifications, battery optimisation, DND — checked and explained in one screen

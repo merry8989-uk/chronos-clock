@@ -110,6 +110,7 @@ const val SCROLL_ABOUT = "about"
 // the rest are internal to this file.
 private const val SEC_INDEX = "index"
 private const val SEC_FEATURES = "features"
+private const val SEC_THEME = "theme"
 private const val SEC_APPEARANCE = "appearance"
 private const val SEC_ALARMS = "alarms"
 private const val SEC_TIMER = "timer"
@@ -131,6 +132,7 @@ private const val SEC_FOOTER = "footer"
  */
 private val SectionChips: List<Pair<String, String>> = listOf(
     "Features" to SEC_FEATURES,
+    "Theme" to SEC_THEME,
     "Appearance" to SEC_APPEARANCE,
     "Alarms" to SEC_ALARMS,
     "Screen time" to SEC_SCREEN_TIME,
@@ -337,6 +339,34 @@ fun SettingsScreen(onBack: () -> Unit, scrollTo: String? = null) {
                 }
             }
 
+            // ---- Theme ---------------------------------------------------------
+            // Back, and on its own: White, Dark or Auto (follow the phone).
+            takeIndex(SEC_THEME)
+            item { SectionHeading("Theme") }
+            item {
+                SettingsCard {
+                    Column(modifier = Modifier.padding(Spacing.lg)) {
+                        Text(
+                            text = "Colour",
+                            style = ChronosType.title,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Spacer(Modifier.height(Spacing.xs))
+                        Text(
+                            text = "Auto follows your phone's dark theme.",
+                            style = ChronosType.label,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Spacer(Modifier.height(Spacing.sm))
+                        SegmentedControl(
+                            options = listOf("light" to "White", "dark" to "Dark", "system" to "Auto"),
+                            selected = Settings.themeMode.value,
+                            onSelect = { Settings.themeMode.set(it) },
+                        )
+                    }
+                }
+            }
+
             // ---- Appearance ---------------------------------------------------
             // Appearance is hidden in this build (Settings.appearanceEnabled).
             // The values it sets still apply; only this screen is gone.
@@ -346,14 +376,6 @@ fun SettingsScreen(onBack: () -> Unit, scrollTo: String? = null) {
             item {
                 SettingsCard {
                     Column(modifier = Modifier.padding(Spacing.lg)) {
-                        Text("Theme", style = ChronosType.title, color = MaterialTheme.colorScheme.onSurface)
-                        Spacer(Modifier.height(8.dp))
-                        SegmentedControl(
-                            options = listOf("system" to "System", "light" to "Light", "dark" to "Dark"),
-                            selected = Settings.themeMode.value,
-                            onSelect = { Settings.themeMode.set(it) },
-                        )
-                        Spacer(Modifier.height(16.dp))
                         Text("Look", style = ChronosType.title, color = MaterialTheme.colorScheme.onSurface)
                         Spacer(Modifier.height(4.dp))
                         Text(
