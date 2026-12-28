@@ -1177,7 +1177,11 @@ fun SettingsScreen(onBack: () -> Unit, scrollTo: String? = null) {
                     SettingsDivider()
                     SettingsActionRow(
                         title = "Share logs",
-                        subtitle = "Send the log file through any app",
+                        subtitle = if (com.osintgram.chronos.diagnostics.DiagnosticsLogger.lineCount() > 0) {
+                            "Send the log file through any app"
+                        } else {
+                            "Nothing recorded yet — an export would be empty"
+                        },
                         onClick = {
                             val file = LogExporter.export(
                                 context,

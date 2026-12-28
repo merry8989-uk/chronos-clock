@@ -495,6 +495,12 @@ Effort: **S** ≈ half a day, **M** ≈ 1–3 days, **L** ≈ a week or more.
 - [x] World clock rows and alarm rows already had hold-to-edit; they keep it
 - [x] **The interval reminder makes a sound**: a new notification channel with the alarm ringtone on the alarm stream (a channel's sound cannot be changed after it exists, so the old silent one is deleted), vibration on, and the tone is also played directly when a reminder fires
 
+## Shipped in 6.33.0 — an empty log explained
+
+- [x] **Diagnostics says when log collection is off**: a banner with the reason an export is empty and a button to turn collection on
+- [x] **The "disabled" line is actually written**: `setEnabled(false)` used to flip the switch first, so the line saying so was dropped by its own check
+- [x] **Settings → Share logs** says "Nothing recorded yet — an export would be empty" instead of offering the action silently
+
 ## Next — alarms
 
 - [ ] **P1 M** Reliability check wizard: exact alarms, notifications, battery optimisation, DND — checked and explained in one screen
