@@ -18,6 +18,10 @@ class BootReceiver : BroadcastReceiver() {
             Intent.ACTION_MY_PACKAGE_REPLACED,
             Intent.ACTION_TIME_CHANGED,
             Intent.ACTION_TIMEZONE_CHANGED,
+            // Android 14: the user can grant "Alarms & reminders" later. Without
+            // this, alarms already scheduled inexactly stay inexact until the
+            // next app launch.
+            android.app.AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED,
             -> {
                 DiagnosticsLogger.log("BootReceiver", "Re-arming after ${intent.action}")
                 // AlarmManager forgets everything on a reboot: alarms, the

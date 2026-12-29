@@ -501,6 +501,13 @@ Effort: **S** ≈ half a day, **M** ≈ 1–3 days, **L** ≈ a week or more.
 - [x] **The "disabled" line is actually written**: `setEnabled(false)` used to flip the switch first, so the line saying so was dropped by its own check
 - [x] **Settings → Share logs** says "Nothing recorded yet — an export would be empty" instead of offering the action silently
 
+## Shipped in 6.34.0 — the alarm time, checked
+
+- [x] **Timing tests across the cases a naive solver gets wrong**: exact hour and minute, the year rollover, the spring-forward gap (02:30 becomes 03:30), the autumn overlap (fires at the first 02:30), a weekday that is not today, a skipped holiday, and a minute-by-minute sweep of a whole day that asserts the trigger is always in the future and always reads the set time
+- [x] **The exact-alarm permission can be granted later**: the boot receiver now listens for `SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED`, so alarms already scheduled inexactly become exact without waiting for the next launch
+- [x] **Snooze and Dismiss from the notification carry the alarm id**: if the ringing service was recreated between the ring and the tap, both actions used to do nothing — the new instance had no idea which alarm it was
+- [x] Audited and found sound: `setAlarmClock` for exact triggers, the re-arm after a dismiss, the one-shot switch-off, the snooze limit, the reschedule on boot, time change and timezone change
+
 ## Next — alarms
 
 - [ ] **P1 M** Reliability check wizard: exact alarms, notifications, battery optimisation, DND — checked and explained in one screen
