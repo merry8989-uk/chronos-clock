@@ -42,10 +42,11 @@ object LogMasking {
         Rule(Regex("""\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b""")) { REDACTED },
         // Indian mobile numbers, with or without +91 and separators
         Rule(Regex("""\b(?:\+?91[-\s]?)?[6-9]\d{9}\b""")) { REDACTED },
-        // Card numbers, but only when they actually pass the Luhn check:
-        // an epoch-millis timestamp is also 13 digits, and masking it would
-        // throw away the most useful part of an alarm log line.
-        Rule(Regex("""\b\d{13,19}\b""")) { match ->
+        // Card numbers are 15-19 digits; an epoch-millis timestamp is always 13.
+        // The lower bound used to be 13, and a timestamp that happened to pass
+        // Luhn was masked as a card — the most useful number in an alarm log
+        // line, gone at random.
+        Rule(Regex("""\b\d{15,19}\b""")) { match ->
             if (isCardNumber(match.value)) REDACTED else match.value
         },
     )
@@ -60,7 +61,7 @@ object LogMasking {
 
     /** Luhn check — the difference between a card number and a timestamp. */
     fun isCardNumber(digits: String): Boolean {
-        if (digits.length !in 13..19 || digits.any { !it.isDigit() }) return false
+        if (digits.length !in 15..19 || digits.any { !it.isDigit() }) return false
         var sum = 0
         var double = false
         for (index in digits.length - 1 downTo 0) {

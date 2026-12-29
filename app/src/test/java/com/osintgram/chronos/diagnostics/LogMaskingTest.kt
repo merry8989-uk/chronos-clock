@@ -65,6 +65,15 @@ class LogMaskingTest {
     }
 
     @Test
+    fun `a 13 digit timestamp that passes luhn is still not a card number`() {
+        // This one came out of a real alarm log line as "[redacted]": the card
+        // rule used to start at 13 digits, so one timestamp in ten was masked.
+        val line = "Alarm 1 scheduled for 2026-12-30 08:00 IST (1798466726905)"
+        assertEquals(line, LogMasking.mask(line))
+        assertFalse(LogMasking.isCardNumber("1798466726905"))
+    }
+
+    @Test
     fun `a luhn valid card number is still masked`() {
         assertTrue(LogMasking.isCardNumber("4111111111111111"))
         assertFalse(LogMasking.mask("card 4111111111111111").contains("4111111111111111"))

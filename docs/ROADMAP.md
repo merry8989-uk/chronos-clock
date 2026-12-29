@@ -508,6 +508,12 @@ Effort: **S** ≈ half a day, **M** ≈ 1–3 days, **L** ≈ a week or more.
 - [x] **Snooze and Dismiss from the notification carry the alarm id**: if the ringing service was recreated between the ring and the tap, both actions used to do nothing — the new instance had no idea which alarm it was
 - [x] Audited and found sound: `setAlarmClock` for exact triggers, the re-arm after a dismiss, the one-shot switch-off, the snooze limit, the reschedule on boot, time change and timezone change
 
+## Shipped in 6.35.0 — what the 29 Dec log showed
+
+- [x] **Startup work off the main thread**: the alarm reschedule, widget refresh, reminder reschedule and device metrics moved to IO — the logcat capture showed "Skipped 80 frames" and "Skipped 52 frames" at launch
+- [x] **An epoch timestamp is never masked as a card number**: the card rule started at 13 digits, so roughly one alarm trigger value in ten came out as `[redacted]`; cards are 15-19 digits
+- [x] A test for the exact timestamp that was redacted in the log
+
 ## Next — alarms
 
 - [ ] **P1 M** Reliability check wizard: exact alarms, notifications, battery optimisation, DND — checked and explained in one screen

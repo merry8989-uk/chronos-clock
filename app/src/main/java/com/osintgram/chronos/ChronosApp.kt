@@ -43,18 +43,24 @@ class ChronosApp : Application() {
         com.osintgram.chronos.interval.IntervalStore.init(this)
         com.osintgram.chronos.screentime.LimitService.sync(this)
         com.osintgram.chronos.keepalive.KeepAliveService.sync(this)
-        com.osintgram.chronos.tasks.TaskReminders.ensureChannel(this)
-        com.osintgram.chronos.tasks.TaskReminders.rescheduleAll(this)
 
-        AlarmScheduler.rescheduleAll(this)
-        com.osintgram.chronos.bedtime.BedtimeScheduler.reschedule(this)
-        com.osintgram.chronos.data.FileJanitor.sweep(this)
-        com.osintgram.chronos.widget.WidgetUpdater.refreshAll(this)
-        DiagnosticsLogger.log(
-            "ChronosApp",
-            "Started version ${BuildConfig.VERSION_NAME}, session ${DiagnosticsLogger.sessionId}",
-        )
-        DeviceMetrics.log(this, BuildConfig.VERSION_NAME, "launch")
+        // Everything below is scheduling work — eight alarms re-armed, widgets
+        // refreshed, reminders rescheduled. None of it is needed before the
+        // first frame, and on the main thread it cost about 1.3 seconds of
+        // skipped frames at launch ("Skipped 80 frames", in the logcat capture).
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+            com.osintgram.chronos.tasks.TaskReminders.ensureChannel(this@ChronosApp)
+            com.osintgram.chronos.tasks.TaskReminders.rescheduleAll(this@ChronosApp)
+            AlarmScheduler.rescheduleAll(this@ChronosApp)
+            com.osintgram.chronos.bedtime.BedtimeScheduler.reschedule(this@ChronosApp)
+            com.osintgram.chronos.data.FileJanitor.sweep(this@ChronosApp)
+            com.osintgram.chronos.widget.WidgetUpdater.refreshAll(this@ChronosApp)
+            DiagnosticsLogger.log(
+                "ChronosApp",
+                "Started version ${BuildConfig.VERSION_NAME}, session ${DiagnosticsLogger.sessionId}",
+            )
+            DeviceMetrics.log(this@ChronosApp, BuildConfig.VERSION_NAME, "launch")
+        }
 
         // The platform buffer explains anything the app's own logger missed.
         if (Settings.logcatCapture.value) {
