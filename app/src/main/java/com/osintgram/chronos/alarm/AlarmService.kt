@@ -62,6 +62,10 @@ class AlarmService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        // Take the id from the intent when it carries one, so Stop and Snooze
+        // work on a freshly created service instance as well as the ringing one.
+        intent?.getLongExtra(EXTRA_ALARM_ID, -1L)?.let { if (it >= 0L) alarmId = it }
+        intent?.getIntExtra(EXTRA_SNOOZE_COUNT, 0)?.let { snoozeCount = it }
         when (intent?.action) {
             ACTION_STOP -> {
                 val alarm = AlarmStore.byId(alarmId)
@@ -217,17 +221,28 @@ class AlarmService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
+        // Both actions carry the alarm id: if the service was recreated between
+        // the ring and the tap, the instance no longer remembers which alarm it
+        // was ringing, and Snooze/Dismiss would do nothing.
         val snoozeIntent = PendingIntent.getService(
             this,
             2000 + alarm.id.toInt(),
-            Intent(this, AlarmService::class.java).apply { action = ACTION_SNOOZE },
+            Intent(this, AlarmService::class.java).apply {
+                action = ACTION_SNOOZE
+                putExtra(EXTRA_ALARM_ID, alarm.id)
+                putExtra(EXTRA_SNOOZE_COUNT, snoozeCount)
+            },
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
         val dismissIntent = PendingIntent.getService(
             this,
             3000 + alarm.id.toInt(),
-            Intent(this, AlarmService::class.java).apply { action = ACTION_STOP },
+            Intent(this, AlarmService::class.java).apply {
+                action = ACTION_STOP
+                putExtra(EXTRA_ALARM_ID, alarm.id)
+                putExtra(EXTRA_SNOOZE_COUNT, snoozeCount)
+            },
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
